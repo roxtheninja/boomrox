@@ -109,7 +109,7 @@ def master(dr, mu, ba, vo, tex, cut, drive, w, fl, duck):
     key = dr; mu = comp(mu, .05, duck, .004, .16, key=lp(key, 160)*1.0) if duck > 1 else mu
     x = dr+wow(mu+vo, w, fl)+ba; x = comp(x, .32, 2.6, .012, .14)*1.35; x = sat(x+tex, drive); x = lp(bell(x, 110, 1.5, .8), cut, 3); return x
 def save(name, x):
-    x = hp(x, 28); x = x[:N]; f = int(1.2*SR); x[-f:] *= np.linspace(1, 0, f)**2; r = np.sqrt((x**2).mean()); x = x*.15/r; x = np.where(np.abs(x) > .7, np.sign(x)*(.7+.25*np.tanh((np.abs(x)-.7)/.25)), x)
+    x = hp(x, 28); x = x[:N].copy(); f = int(1.2*SR); x[-f:] *= np.linspace(1, 0, f)**2; r = np.sqrt((x**2).mean()); x = x*.15/r; x = np.where(np.abs(x) > .7, np.sign(x)*(.7+.25*np.tanh((np.abs(x)-.7)/.25)), x)
     p = OUT/name; subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", str(p)], input=x.astype(np.float32).tobytes(), check=True)
     f, q = S.welch(x, SR, nperseg=8192); B = lambda a, b: 10*np.log10(q[(f >= a) & (f < b)].sum()/q.sum()); print(name, "peak %.2f" % np.abs(x).max(), "| <120 %.1f  120-500 %.1f  500-2k %.1f  2-5k %.1f  >5k %.1f dB" % tuple(B(*b) for b in ((20, 120), (120, 500), (500, 2000), (2000, 5000), (5000, 20000))))
 def lofi_hit(x, st, thr, rate, bits, cut, dec): x = norm(repitch(x, st)); x = comp(x, thr, 5, .002, .08); x = sat(norm(x), 1.8); return norm(env(lp(crush(x, rate, bits), cut, 3), dec[0], dec[1]))
