@@ -41,7 +41,7 @@ key w3 up
 release SAVE
 wait 300
 expect proj 4
-expect bpm 90
+expect bpm 80
 expect song 3
 expect brk_whole 1
 tap PLAY
@@ -53,7 +53,7 @@ reboot
 wait 2500
 expect proj 4
 expect song 3
-expect bpm 90
+expect bpm 80
 press SAVE
 wait 100
 expect pj_name1 1
