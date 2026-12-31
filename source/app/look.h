@@ -162,7 +162,7 @@ static void topo(int32_t o, uint32_t seed)   /* a wall of bricks, far behind, an
 static float scr[340];                       /* room to work in (not on the stack) */
 
 /* a speaker, d high and wide, its cone lit ring by ring up to v: SYSTEM's. Its middle is left for the figure */
-static void ring(int32_t cx, int32_t cy, int32_t r, int32_t w, uint16_t c)       /* a ring, w thick */
+static void circ(int32_t cx, int32_t cy, int32_t r, int32_t w, uint16_t c)       /* a ring, w thick */
 {
     if (dry) { note4(cx, cy, r, w, c); return; }
     const int32_t o2 = r * r + r, i2 = (r - w) * (r - w) + r - w;
@@ -178,7 +178,7 @@ static void beaker(int32_t x, int32_t y, int32_t d, int32_t v)      /* v 0..1000
 {
     chip(x, y - 4, d, d - 8, SUN(14, 56, 10)); frame(x, y - 4, d, d - 8, LINE);
     const int32_t cx = x + d / 2, cy = y + d / 2 - 8;
-    for (int i = 0; i < 5; i++) ring(cx, cy, 40 - i * 4, 3, v > (4 - i) * 200 ? (i < 1 ? RAW(255, 79, 121) : i < 2 ? RAW(255, 138, 61) : RAW(56, 198, 180)) : DIM0);
+    for (int i = 0; i < 5; i++) circ(cx, cy, 40 - i * 4, 3, v > (4 - i) * 200 ? (i < 1 ? RAW(255, 79, 121) : i < 2 ? RAW(255, 138, 61) : RAW(56, 198, 180)) : DIM0);
 }
 
 /* ---- the lettering: FONT_S, the titles, Fredoka Bold; FONT_XS, the rest, its SemiBold. Four shades over whatever is under them ---- */

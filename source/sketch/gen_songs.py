@@ -71,6 +71,11 @@ S = [
  ("GOODNIGHT CREW", 70, 11, HAR, "FAKIE", "CLOUD", "SUB", (48, 20, 45, 60), (56, 100, 60, 60), (45, 45, 40, 0), "0: 3: 4+ 0:", ("HOLD", "HOLD"), "5+ 3: 4+ 0:", ("HOLD", "HOLD"), ("ONE", "SOFT"), "DEEP@FAT", "DEEP+", "DEEP*"),
 ]
 LOFI = {"SPRAY CAN": 2, "SECOND SIDE": 2, "CORNER STORE": 2, "CURB WAX": 3, "ARCADE CLOSED": 3}      # the others, 1: CLOUD
+SM = {   # the samples: (bar, step, which, semitones). 1 north wind 2 the sun 3 stronger 4 traveler 5 warm cloak 6 scratch 7 chirp 8 rewind 9 wheels 10 pop 11 boom
+ "GOLDEN HOUR": [(4, 8, 2, 0), (12, 8, 2, -3), (16, 4, 8, 0)], "BENCH TALK": [(8, 6, 3, 0), (16, 4, 9, 0)], "RAINY STAIRS": [(4, 4, 1, 0), (12, 4, 1, -2)],
+ "SPRAY CAN": [(4, 12, 6, 0), (8, 8, 7, 0), (12, 12, 6, -3)], "SECOND SIDE": [(8, 8, 8, 0), (16, 12, 7, -4)], "CURB WAX": [(1, 0, 9, 0), (8, 6, 3, -5)],
+ "SUNDAY TAPE": [(4, 4, 5, 0), (12, 4, 2, 2)], "LAST BUS": [(4, 6, 4, 0), (12, 4, 5, 0)], "ARCADE CLOSED": [(1, 0, 11, 0), (8, 12, 6, 2)], "CORNER STORE": [(1, 0, 10, 0), (8, 6, 4, -4)],
+ "GOODNIGHT CREW": [(8, 4, 5, -4), (16, 4, 1, -5)]}      # PORCH LIGHT: none
 def q(s): return '"%s"' % s
 def song(s):
     name, bpm, key, sc, lp, pr, bs, bp, vol, lay, c1, w1, c2, w2, bl, main, mid, top = s
@@ -82,8 +87,8 @@ def song(s):
     if lps: bt = "{{{0}}, {{28, 4, 0, K(KP_R16)}}, {{12, 2, 5, 0}, {14, 2, 5, 0}, {28, 4, 0, K(KP_R8)}}, {{0, 2, 1, 0}, {16, 2, 1, K(KP_DUB)}}}"; only = 8
     else: bt = "{{{0}}, {{0}}, {{0}}, {{0}}}"; only = 15
     sw = 0
-    return "    {%s, %d, %d, %d, %d, %d, BS_%s, {%s}, {%s}, %d, %d, 0, {%s}, 50,      /* %s, %s */\n     {%s},\n     {%s},\n     %s, %d, %d, %d,\n     {%s}}" % (
+    return "    {%s, %d, %d, %d, %d, %d, BS_%s, {%s}, {%s}, %d, %d, 0, {%s}, 50,      /* %s, %s */\n     {%s},\n     {%s},\n     %s, %d, %d, %d, {%s},\n     {%s}}" % (
         q(name), bpm, key, sc, L.index(lp), P.index(pr), bs, ", ".join(map(str, bp)), ", ".join(map(str, vol)), 50, 25, ", ".join(map(str, lay)), lp, pr,
-        ", ".join(map(q, bas)), ",\n      ".join(map(q, atm)), bt, only, kit, LOFI.get(name, 1), ",\n      ".join("{%s}" % ", ".join(map(q, d)) for d in dr))
+        ", ".join(map(q, bas)), ",\n      ".join(map(q, atm)), bt, only, kit, LOFI.get(name, 1), ", ".join("{%d, %d, %d, %d}" % x for x in SM.get(name, [])) or "{0}", ",\n      ".join("{%s}" % ", ".join(map(q, d)) for d in dr))
 f = pathlib.Path(sys.argv[1]); s = f.read_text(); i = s.index("static const song_t SONG[NSONG] = {"); j = s.index("\n};", i)
 f.write_text(s[:i] + "static const song_t SONG[NSONG] = {      /* written by sketch/gen_songs.py */\n" + ",\n".join(map(song, S)) + "," + s[j:])

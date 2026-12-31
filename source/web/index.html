@@ -2,13 +2,13 @@
 <!-- SPDX-License-Identifier: MPL-2.0 -->
 <html lang="en">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ROXTECH: your loops</title>
+<title>BOOMROX: your breaks</title>
 <style>
-body { font: 16px system-ui, sans-serif; max-width: 34em; margin: 2em auto; padding: 0 1em; background: #020a02; color: #d9ffc9 }
+body { font: 16px system-ui, sans-serif; max-width: 34em; margin: 2em auto; padding: 0 1em; background: #150a1f; color: #fff3dc }
 label, button, select, input { font: inherit } p { line-height: 1.5 } button { padding: .4em 1em }
-#status { color: #53ff22; min-height: 3em }
+#status { color: #ff9142; min-height: 3em }
 </style>
-<h1>Your loops on ROXTECH</h1>
+<h1>Your breaks on BOOMROX</h1>
 <p>Connect the FM-1 with a USB cable, stop playback and use Chrome or Edge. Only load sounds you have the right to use.</p>
 <p><label>Loop (WAV, MP3…) <input type="file" id="file" accept="audio/*"></label></p>
 <p><label>Slot <select id="slot"><option>1<option>2<option>3<option>4<option>5<option>6</select></label></p>
@@ -25,8 +25,8 @@ const say = (t) => { $("status").textContent = t; };
 async function device() {
   if (!navigator.requestMIDIAccess) throw new Error("this browser has no Web MIDI: use Chrome or Edge");
   const access = await navigator.requestMIDIAccess({ sysex: true });
-  const found = (await findCompanions(access)).find((f) => f.hello.name === "ROXTECH");
-  if (!found) throw new Error("no FM-1 with ROXTECH found");
+  const found = (await findCompanions(access)).find((f) => f.hello.name === "BOOMROX");
+  if (!found) throw new Error("no FM-1 with BOOMROX found");
   return new Companion(found.input, found.output);
 }
 

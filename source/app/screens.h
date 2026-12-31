@@ -207,7 +207,7 @@ static int blink(int on, int wait) { return wait && plat_ms() % 300u < 150u ? !o
 static SMALL void draw_live(int32_t o)
 {
     (void)o;
-    static const char *const TN[NDR] = {"BD", "SD", "CP", "CH", "OH", "TM", "PC", "CY"}, *const BN[4] = {"ROLL", "SWEEP", "FULL", "CUT"};
+    static const char *const TN[NDR] = {"KK", "RM", "GH", "SK", "HT", "TM", "S2", "RD"}, *const BN[4] = {"ROLL", "SWEEP", "FULL", "CUT"};
     draw_track();
     for (int i = 0; i < 4; i++) {
         const int32_t x = 2 + i * 59;

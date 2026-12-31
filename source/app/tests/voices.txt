@@ -1,0 +1,16 @@
+# the samples that a song brings: in the loop of the samples, from the start; SEL + ARP on their page or LIVE clears them
+wait 2500
+expect song 0
+expect loop_n 3
+tap PLAY
+# bar 4, beat 3: THE SUN
+wait 10300
+tap ARP
+expect shots >0
+tap ARP
+wait 200
+press SEL
+tap ARP
+release SEL
+wait 100
+expect loop_n 0

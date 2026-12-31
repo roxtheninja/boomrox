@@ -33,10 +33,10 @@ static void tube(int32_t cx, int32_t y1, int32_t hw, int32_t h, float v, uint32_
 static void record(int32_t cx, int32_t cy, int32_t r, float turn, uint16_t label, uint16_t mark)      /* a record that turns: two lights lie still on it, the label's mark goes round */
 {
     if (dry) { note4(cx, cy, r, 1, label); note((uint32_t)(turn * 64.0f), mark); return; }
-    ring(cx, cy, r, r, RAW(24, 18, 30));
-    for (int32_t q = r - 3; q > r / 2; q -= 3) ring(cx, cy, q, 1, RAW(52, 38, 60));
+    circ(cx, cy, r, r, RAW(24, 18, 30));
+    for (int32_t q = r - 3; q > r / 2; q -= 3) circ(cx, cy, q, 1, RAW(52, 38, 60));
     for (int32_t i = r / 2; i < r - 1; i++) for (int k = -1; k < 2; k++) { lay(cx + i * 3 / 4 + k, cy - i * 2 / 3, C_WHITE, k ? 7 : 14); lay(cx - i * 3 / 4 + k, cy + i * 2 / 3, C_WHITE, k ? 7 : 14); }
-    ring(cx, cy, r * 2 / 5, r * 2 / 5, label);
+    circ(cx, cy, r * 2 / 5, r * 2 / 5, label);
     const float s = fm_sin_turns(FRAC(turn)), c = fm_sin_turns(FRAC(turn + 0.25f));
     for (int k = 0; k < 2; k++) { const float q = (float)r * (k ? -0.26f : 0.26f); cv_rect(cx + (int32_t)(q * c + 100.5f) - 101, cy + (int32_t)(q * s + 100.5f) - 101, k ? 2 : 3, k ? 2 : 3, mark); }
     cv_rect(cx - 1, cy - 1, 2, 2, C_BLACK);
@@ -44,8 +44,8 @@ static void record(int32_t cx, int32_t cy, int32_t r, float turn, uint16_t label
 static void woofer(int32_t cx, int32_t cy, int32_t r, uint32_t push, uint16_t c)      /* a speaker; push 0..32: how far its cone comes out */
 {
     const int32_t in = r / 3 + (int32_t)(push * (uint32_t)r / 110u);
-    ring(cx, cy, r, 2, c); ring(cx, cy, r - 2, r - 2, RAW(34, 20, 44)); ring(cx, cy, r - 4 > in ? r - 4 : in + 1, 1, RAW(92, 52, 96));
-    ring(cx, cy, in, in, mixc(c, C_WHITE, push / 2u)); ring(cx - in / 4, cy - in / 4, in / 3, in / 3, mixc(c, C_WHITE, 16));
+    circ(cx, cy, r, 2, c); circ(cx, cy, r - 2, r - 2, RAW(34, 20, 44)); circ(cx, cy, r - 4 > in ? r - 4 : in + 1, 1, RAW(92, 52, 96));
+    circ(cx, cy, in, in, mixc(c, C_WHITE, push / 2u)); circ(cx - in / 4, cy - in / 4, in / 3, in / 3, mixc(c, C_WHITE, 16));
 }
 
 /* ---- the drums: a picture each. A hit throws it up, and lights it; the other kit is seen in another light ---- */
@@ -64,20 +64,20 @@ static void emblem(int e, int32_t cx, int32_t cy, float r, uint32_t lit, uint16_
     const uint16_t in = mixc(c, C_WHITE, lit);
     if (dry) { note4(cx, cy, n, e, c); note((uint32_t)(lk.rot * 64.0f), lit); return; }
     if (e == E_BREAK) {
-        ring(cx, cy, n, 2, c); ring(cx, cy, n / 3, n / 3, in);
+        circ(cx, cy, n, 2, c); circ(cx, cy, n / 3, n / 3, in);
         const float a = lk.rot * 2.0f; cv_rect(cx + (int32_t)(r * 0.62f * fm_sin_turns(FRAC(a + 0.25f)) + 100.5f) - 101, cy + (int32_t)(r * 0.62f * fm_sin_turns(FRAC(a)) + 100.5f) - 101, 2, 2, in);
     } else if (e == E_PAD) {
         for (int k = 0; k < 3; k++)
             for (int32_t x = -n; x <= n; x++) cv_rect(cx + x, cy - n + 2 + k * (2 * n - 2) / 3 + (int32_t)(1.6f * fm_sin_turns(FRAC((float)x * 0.08f + lk.rot * (float)(2 + k) + (float)k * 0.3f + 8.0f)) + 10.5f) - 10, 1, 2, k & 1 ? in : c);
     } else if (e == E_BASS) {
         cv_rect(cx - n + 1, cy - n, 2 * n - 1, 1, c); cv_rect(cx - n + 1, cy + n, 2 * n - 1, 1, c); cv_rect(cx - n, cy - n + 1, 1, 2 * n - 1, c); cv_rect(cx + n, cy - n + 1, 1, 2 * n - 1, c);
-        ring(cx, cy, n - 2, 1, c); ring(cx, cy, n / 4 + (int32_t)(lit >> 4), n / 4 + (int32_t)(lit >> 4), in);
+        circ(cx, cy, n - 2, 1, c); circ(cx, cy, n / 4 + (int32_t)(lit >> 4), n / 4 + (int32_t)(lit >> 4), in);
     } else if (e == NENG) {
         cv_rect(cx - n - 1, cy - n + 2, 2 * n + 3, 1, c); cv_rect(cx - n - 1, cy + n - 2, 2 * n + 3, 1, c); cv_rect(cx - n - 2, cy - n + 3, 1, 2 * n - 5, c); cv_rect(cx + n + 2, cy - n + 3, 1, 2 * n - 5, c);
-        for (int k = -1; k < 2; k += 2) ring(cx + k * n / 2, cy, n / 3, 1, in);
+        for (int k = -1; k < 2; k += 2) circ(cx + k * n / 2, cy, n / 3, 1, in);
         cv_rect(cx - 1, cy, 3, 1, in);
     } else {
-        ring(cx - 1, cy + 1, n - 1, n - 1, c); cv_rect(cx + n / 2 - 1, cy - n + 1, 3, 3, c); cv_rect(cx + n / 2 + 2, cy - n, 2, 1, c);
+        circ(cx - 1, cy + 1, n - 1, n - 1, c); cv_rect(cx + n / 2 - 1, cy - n + 1, 3, 3, c); cv_rect(cx + n / 2 + 2, cy - n, 2, 1, c);
         cv_rect(cx + n / 2 + 4, cy - n - 1, 2, 2, lit > 8u ? C_WHITE : in); cv_rect(cx - n / 2, cy - n / 3, 2, 2, lit ? C_WHITE : C_BLACK);
     }
 }
@@ -149,7 +149,7 @@ static void draw_track(void)
                 const float s = fm_sin_turns(FRAC((float)k / 16.0f)), c = fm_sin_turns(FRAC((float)k / 16.0f + 0.25f)), a = (float)(k & 1 ? r : r * 3 / 4);
                 line(18 + (int32_t)(a * 0.5f * c), 64 + (int32_t)(a * 0.5f * s), 18 + (int32_t)(a * c), 64 + (int32_t)(a * s), k & 1 ? RAW(255, 197, 107) : RAW(255, 79, 121));
             }
-            if (boom < 260u) { ring(18, 64, r / 2, r / 2, boom < 90u ? C_WHITE : RAW(255, 197, 107)); }
+            if (boom < 260u) { circ(18, 64, r / 2, r / 2, boom < 90u ? C_WHITE : RAW(255, 197, 107)); }
             if (boom < 120u) wash(0, 0, 240, 83, C_WHITE, t / 3u);
         }
     }
