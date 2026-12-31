@@ -1233,9 +1233,7 @@ static void engine_frame(float *outl, float *outr)
     if (fm_fabsf(wl) > lim_most[0]) lim_most[0] = fm_fabsf(wl);
     if (fm_fabsf(l) > lim_most[1]) lim_most[1] = fm_fabsf(l);
 #endif
-    const float bend = 0.25f * (1.0f - fx_dull);             /* the last warmth, and none on lows alone */
-    *outl = l / (1.0f + bend * fm_fabsf(l));
-    *outr = r / (1.0f + bend * fm_fabsf(r));
+    *outl = l; *outr = r;                                    /* no curve here: the warmth is LOFI's TAPE, for who wants it */
     if (st.playing) {
         uint32_t before = (uint32_t)(song >> 36);
         song += (uint32_t)(4294967296.0f * ck_nudge / spb);

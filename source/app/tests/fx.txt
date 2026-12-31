@@ -134,7 +134,7 @@ expect dirt_synth 0
 tap HOME
 expect page 7
 turn K4 10
-expect dirt_bass 70
+expect dirt_bass 48
 tap SAVE
 wait 300
 reboot
@@ -143,10 +143,10 @@ expect fx_mask_lay 128
 expect lay_rev 10
 expect lay_low 40
 expect dirt_synth 0
-expect dirt_bass 70
+expect dirt_bass 48
 press SEL
 tap SAVE
 release SEL
 wait 1500
 expect fx_mask_lay 0
-expect dirt_synth 30
+expect dirt_synth 8

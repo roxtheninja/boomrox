@@ -3,7 +3,7 @@
  * a chord of five or a filter that rings never runs into the ceiling. Then the curve, and how far into it is the knob's: 0 is clean, 100 is all of it.
  * The peaks come out the same height whatever the knob says. */
 enum { DT_SYNTH, DT_BASS, NDT };
-#define DIRT_DEF 30
+#define DIRT_DEF 8
 static volatile uint8_t dirt[NDT] = {DIRT_DEF, DIRT_DEF};
 typedef struct { float g, dg, env, pk, k, mk, d[2][16]; uint32_t n; } hot_t;
 static inline float hot_s(float x) { x = x > 3.0f ? 3.0f : x < -3.0f ? -3.0f : x; const float q = x * x; return x * (27.0f + q) / (27.0f + 9.0f * q); }
@@ -42,8 +42,8 @@ typedef struct { float pk, env, g, dg; uint32_t n; } lim_t;
 #ifdef PLAT_HOST
 static float lim_most[2];                    /* for the tests: the loudest that came out of the tails and of the mix */
 #endif
-#define WET_TOP 0.70f
-#define MIX_TOP 1.45f
+#define WET_TOP 0.50f
+#define MIX_TOP 0.45f
 static inline __attribute__((always_inline)) void lim_run(lim_t *h, float *l, float *r, float top)
 {
     const float a = fm_fabsf(*l), b = fm_fabsf(*r), m = a > b ? a : b, g = h->g += h->dg;
