@@ -277,6 +277,7 @@ static struct saved {
     trk_t xtrk[NSCS];                        /* added in 0.9.4: the tracker of each scene */
     int16_t lp_chord2[NLOOP];                /* added in 0.9.4: the loop's second layer of chords, and each layer's pad (a byte each) */
     uint8_t lp_pad[NLOOP], lp_pad2[NLOOP];
+    int8_t ltr[NLOOP];                       /* the pitch of each recorded sample */
     uint8_t keyv, arp;                       /* 1 + GLUE (the key voice, long ago), and the arpeggiator */
 } sv;
 _Static_assert(sizeof(struct saved) <= PLAT_STORE_MAX, "the saved state must fit one object");
@@ -284,7 +285,7 @@ _Static_assert(sizeof(struct saved) <= PLAT_STORE_MAX, "the saved state must fit
 /* the drums, in an object of their own: MemCard's save keeps its layout, and each loads without the other */
 #define DRUM_MAGIC 0x31444D42u               /* "BMD1" */
 typedef struct { pev_t e[PT_PADS]; uint8_t bars, x[3]; } pks_t;
-static struct dsaved { uint32_t magic; dtrk_t pat[NDPAT][NDR]; dset4_t set[NDR]; uint8_t p, mute, vol, swing, bu_fix, bs_snd, bs_p[NBP], shot, main; bsv_t bul[NBU]; pks_t ptk_[NVER]; btk_t btk_[NVER]; vset_t vset[NVE][NVER]; uint8_t ver[NVE], vdr[NVER], vbs[NVER], smpp[NSHOTS][NSP], steps, seq_on, bs_seq, sc_type, sc_root, lfm[NMB][NLF], ebk[NEB], edr[NED], am[NAM], eq[NEQ], djf; uint32_t lat; int8_t ltr[NLOOP]; uint8_t fxr[NFK], dfl[NDR]; uint8_t lyp[NLY][NLP], lyvol, dirt[NDT], lam[NAM], leq[NEQ], ldj; uint32_t llat; uint8_t lofi[NLO]; } dsv;      /* lyp, lyvol: from 1.4.0; dirt and the layers' channel, from 1.5.0; an older save stops before them */
+static struct dsaved { uint32_t magic; dtrk_t pat[NDPAT][NDR]; dset4_t set[NDR]; uint8_t p, mute, vol, swing, bu_fix, bs_snd, bs_p[NBP], shot, main; bsv_t bul[NBU]; pks_t ptk_[NVER]; btk_t btk_[NVER]; vset_t vset[NVE][NVER]; uint8_t ver[NVE], vdr[NVER], vbs[NVER], smpp[NSHOTS][NSP], steps, seq_on, bs_seq, sc_type, sc_root, lfm[NMB][NLF], ebk[NEB], edr[NED], am[NAM], eq[NEQ], djf; uint32_t lat; uint8_t fxr[NFK], dfl[NDR]; uint8_t lyp[NLY][NLP], lyvol, dirt[NDT], lam[NAM], leq[NEQ], ldj; uint32_t llat; uint8_t lofi[NLO]; } dsv;      /* lyp, lyvol: from 1.4.0; dirt and the layers' channel, from 1.5.0; an older save stops before them */
 #define DSV_130 ((int)((offsetof(struct dsaved, lyp) + 3u) & ~3u))
 #define DSV_140 ((int)((offsetof(struct dsaved, dirt) + 3u) & ~3u))
 _Static_assert(sizeof dsv <= PLAT_STORE_MAX, "the drums' and sequences' save must fit one object");
@@ -317,7 +318,7 @@ static SMALL void drums_pack(void)
     dsv.ldj = st.djf[T_LAY]; dsv.llat = ui.fx_lat[T_LAY];
     for (int i = 0; i < 4; i++) { dsv.ver[i] = ver_next[i]; dsv.vdr[i] = vdr[i]; dsv.vbs[i] = vbs[i]; }
     dsv.steps = (uint8_t)((eng_steps & 13u) | (uint32_t)pad_free << 4 | (uint32_t)(brk_snap ^ 1u) << 5);
-    for (int i = 0; i < NLOOP; i++) dsv.ltr[i] = loop[i].tr;
+    for (int i = 0; i < NLOOP; i++) sv.ltr[i] = loop[i].tr;
     for (uint32_t i = 0; i < NSHOTS; i++) for (int k = 0; k < NSP; k++) dsv.smpp[i][k] = smpp[i][k];
     dsv.seq_on = st.seq_on; dsv.bs_seq = bs_seq; dsv.sc_type = sc_type; dsv.sc_root = sc_root;
     for (int i = 0; i < NMB; i++) for (int k = 0; k < NLF; k++) dsv.lfm[i][k] = lfm[i][k];
@@ -1063,8 +1064,8 @@ static void live_mute(int i, int wait)       /* a channel; with SEL, at the bar 
 }
 static void shot_keys(uint32_t down)
 {
-    for (uint32_t k = 0; k < NSHOTS; k++)
-        if (down >> BK[k] & 1u) { st.shot = (int8_t)k; app_say(SHOTS[k].name, ""); }
+    for (uint32_t b = 0; b < SBANK; b++)
+        if (down >> BK[b] & 1u) { const uint32_t k = ui.smp / SBANK * SBANK + b; st.shot = (int8_t)k; app_say(SHOTS[k].name, ""); }
 }
 static void lofi_keys(uint32_t down)         /* ENV twice: white 1-5, a machine */
 {
@@ -1083,8 +1084,9 @@ static void lay_keys(uint32_t down, int sel)       /* ENV: white 1-4 which, with
 static const char *const SMN[2][4] = {{"LEVEL", "TUNE", "LENGTH", "FILTER"}, {"REVERB", "DELAY", "DRIVE", "CHORUS"}};
 static void smp_keys(uint32_t down, int sel)
 {
-    for (uint32_t k = 0; k < NSHOTS; k++) {
-        if (!(down >> BK[k] & 1u)) continue;
+    for (uint32_t b = 0; b < SBANK; b++) {
+        if (!(down >> BK[b] & 1u)) continue;
+        const uint32_t k = ui.smp / SBANK * SBANK + b;
         ui.smp = (uint8_t)k;
         if (sel) { smp_reset((int)k); app_say(SHOTS[k].name, "RESET"); }
         else { st.shot = (int8_t)k; app_say(SHOTS[k].name, ""); }
@@ -1251,6 +1253,9 @@ static SMALL void input_run(void)
     } else if (oct && (btn >> B_SEL & 1u)) {    /* SEL + OCT: the chords a semitone up (+) or down (-); again: natural */
         acc = (int8_t)(oct > 0 ? (acc > 0 ? 0 : 1) : (acc < 0 ? 0 : -1));
         app_say(acc > 0 ? "SHARP #" : acc < 0 ? "FLAT b" : "NATURAL", "");
+    } else if (oct && ui.page == PG_SMP) {          /* the samples: the other bank; LIVE's black keys go with it */
+        ui.smp = (uint8_t)(ui.smp % SBANK + (oct > 0 ? SBANK : 0u));
+        app_say(oct > 0 ? "SAMPLES 12-22" : "SAMPLES 1-11", "");
     } else if (oct && ui.page == PG_BASS) {         /* in BASS the octave keys move the bass */
         bass_oct = (int8_t)clamp(bass_oct + oct, -1, 1);
         app_say("BASS OCTAVE", bass_oct > 0 ? "+1" : bass_oct < 0 ? "-1" : "0");
@@ -1439,7 +1444,7 @@ static SMALL void input_run(void)
         for (int k = 0; k < 4; k++) if (d[k]) {
             knob(d[k], q[k].v, q[k].name);
             char t[8];
-            if (alt && k == 2) { const int n = (int)*q[k].v - 50; num(t, (n < 0 ? -n : n) * 2); app_say(!n ? "PAN: MIDDLE" : n < 0 ? "PAN: LEFT" : "PAN: RIGHT", n ? t : ""); }
+            if (alt && k == 2 && !ui.lofi) { const int n = (int)*q[k].v - 50; num(t, (n < 0 ? -n : n) * 2); app_say(!n ? "PAN: MIDDLE" : n < 0 ? "PAN: LEFT" : "PAN: RIGHT", n ? t : ""); }
         }
     } else if (ui.page == PG_EQ) {
         const int32_t d[NEQ] = {d1, d2, d3};
@@ -1574,8 +1579,8 @@ static SMALL void input_run(void)
         if (ui.hold) klit |= 1u << BK[9];
     }
     if (ui.page == PG_SMP) {                 /* the sample chosen, and the ones that sound */
-        lit |= 1u << B_ARP; klit = keys | 1u << BK[ui.smp];
-        for (uint32_t k = 0; k < NSHOTS; k++) if (shot_voice((int)k) >= 0) klit |= 1u << BK[k];
+        lit |= 1u << B_ARP; klit = keys | 1u << BK[ui.smp % SBANK];
+        for (uint32_t k = 0; k < SBANK; k++) if (shot_voice((int)(ui.smp / SBANK * SBANK + k)) >= 0) klit |= 1u << BK[k];
     }
     if (ui.page == PG_SEQ) {                 /* the versions in hand; one that waits for the bar blinks */
         lit |= 1u << B_SEQ; klit = keys;

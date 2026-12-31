@@ -1,0 +1,32 @@
+# ARP's two banks of eleven: OCT + and OCT -, and LIVE's black keys go with them
+wait 2500
+tap ARP
+tapkey b0
+wait 100
+expect smp 0
+tap OCT+
+expect smp 11
+shot bank2
+tapkey b3
+wait 100
+expect smp 14
+expect smp_on 1
+turn K1 -4
+expect smp_level 50
+tap SAVE
+wait 1500
+reboot
+wait 2500
+tap ARP
+tap OCT+
+tapkey b3
+wait 100
+expect smp_level 50
+wait 2500
+tap ARP
+tapkey b10
+wait 100
+expect shots 1
+tap ARP
+tap OCT-
+expect smp 3

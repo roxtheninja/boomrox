@@ -162,7 +162,7 @@ static SMALL void draw_header(int32_t o)
         cat(head, ui.page == PG_MIDI ? "MIDI" : ui.page == PG_SMP ? "SAMPLES" : ui.page == PG_SEQ ? "SEQ" : ui.page == PG_LAY ? (ui.lofi ? "LOFI" : "LAYERS") : "ENV/LFO");
         if (ui.page == PG_LFO) nm = EN[ui.mod_to];
         if (ui.page == PG_LAY) nm = ui.lofi ? "THE MIX" : LYN[ui.lay];
-        if (ui.page == PG_SMP) nm = "";
+        if (ui.page == PG_SMP) nm = ui.smp < SBANK ? "1 OF 2" : "2 OF 2";
     } else {
         const int h = ui.home == PG_LIVE ? 0 : ui.home == PG_DRUM ? 1 : ui.home == PG_BREAK ? 2 : ui.home == PG_PAD ? 3 : 4;
         cat(head, HOMES[h]);
@@ -666,8 +666,8 @@ static SMALL void draw_seq(int32_t o)
 static SMALL void draw_smp(int32_t o)
 {
     (void)o;
-    for (uint32_t i = 0; i < NSHOTS; i++) {
-        const int32_t y = 1 + (int32_t)i * 13;
+    for (uint32_t r = 0, i = ui.smp / SBANK * SBANK; r < SBANK; r++, i++) {
+        const int32_t y = 1 + (int32_t)r * 13;
         const int me = i == ui.smp;
         const uint32_t on = (uint32_t)lk.shot[i] >> 3;
         if (me) { box(0, y - 1, 240, 13, SUN(13, 83, 8)); box(0, y - 1, 2, 13, ICE); }
@@ -865,7 +865,7 @@ static SMALL void draw_foot(int32_t o)
     else if (ui.page == PG_LIVE) draw_live_strip();
     else if (ui.page == PG_SMP) {
         hint(6, 2, "BLACK: SAMPLE    WHITE: IN KEY");
-        hint(6, 12, "SEL+BLACK: RESET    REC: RECORD");
+        hint(6, 12, "OCT: THE OTHER 11   REC: RECORD");
         ps_text(6, 21, &FONT_S, SHOTS[ui.smp].name, HI);
     } else if (ui.page == PG_SEQ) {
         hint(6, 2, "WHITE: A B C D OF EACH ENGINE");

@@ -155,7 +155,7 @@ static SMALL void proj_read(int p)                 /* over the defaults, which s
         vbs[0] = bass_sel[0] = bass_pend[0] = bl;
         for (int i = 0; i < TRK_ROWS; i++) if (t.brk[i] >= 0 && t.brk[i] < 16) btk.c[i] = (uint16_t)((uint32_t)(t.brk[i] + 1) | BT_HIT);
     } else {
-        for (int i = 0; i < NLOOP; i++) loop[i].tr = (int8_t)clamp(dsv.ltr[i], -24, 24);
+        for (int i = 0; i < NLOOP; i++) loop[i].tr = (int8_t)clamp(sv.ltr[i], -24, 24);
         bass_sel[0] = bass_pend[0] = vbs[ver[V_BASS]]; dr_pat = dr_next = vdr[ver[V_DRUM]];
     }
 }

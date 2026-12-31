@@ -30,7 +30,7 @@ expect lo_4 0
 expect lo_6 100
 wait 1000
 tapkey w3
-expect lo_1 50
+expect lo_1 26
 wait 1000
 shot lofi-sampler
 expect guard 0
@@ -42,4 +42,4 @@ tap ENV
 expect page 9
 reboot
 wait 8500
-expect lo_1 50
+expect lo_1 26

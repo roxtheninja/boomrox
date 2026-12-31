@@ -6,7 +6,7 @@
 enum { LO_WOW, LO_CRUSH, LO_TAPE, LO_DULL, LO_SQSH, LO_PUMP, LO_AGE, NLO };
 #define NLOP 5
 static const char *const LOPN[NLOP] = {"CLEAN", "VINYL", "CASSETTE", "SAMPLER", "WORN"};
-static const uint8_t LOP[NLOP][NLO] = {{0, 0, 0, 0, 0, 0, 0}, {28, 0, 25, 8, 50, 60, 8}, {45, 0, 50, 28, 35, 55, 30}, {10, 50, 40, 8, 55, 65, 0}, {70, 28, 60, 48, 60, 70, 60}};
+static const uint8_t LOP[NLOP][NLO] = {{0, 0, 0, 0, 0, 0, 0}, {28, 0, 25, 8, 50, 60, 8}, {45, 0, 50, 28, 35, 55, 30}, {10, 26, 30, 10, 50, 65, 0}, {70, 28, 60, 48, 60, 70, 60}};
 static void lofi_set(int k) { for (int i = 0; i < NLO; i++) lo_p[i] = LOP[k % NLOP][i]; }
 
 #define LO_N 256u

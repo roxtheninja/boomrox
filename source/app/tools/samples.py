@@ -32,12 +32,13 @@ def encode(x, idx=0):                          # idx: the step it starts from (a
 BREAKS = [("OLLIE", "loops/ollie_88.wav", 16), ("KICKFLIP", "loops/kickflip_94.wav", 16), ("MANUAL", "loops/manual_78.wav", 16),
           ("BOARDSLIDE", "loops/boardslide_90.wav", 16), ("NOLLIE", "loops/nollie_84.wav", 16), ("GRIND", "loops/grind_96.wav", 16),
           ("HEELFLIP", "loops/heelflip_86.wav", 16), ("FAKIE", "loops/fakie_72.wav", 16)]
-# one-shots on the black keys, left to right (11025 Hz)
-SHOT_SR = 11025
-SHOTS = [("NORTH WIND", "fx/northwind.wav", 2), ("THE SUN", "fx/thesun.wav", 2), ("STRONGER", "fx/stronger.wav", 2), ("TRAVELER", "fx/traveler.wav", 2), ("WARM CLOAK", "fx/warmcloak.wav", 2),
-         ("SCRATCH", "fx/scratch.wav", .5), ("CHIRP", "fx/chirp.wav", .7), ("REWIND", "fx/rewind.wav", .9), ("WHEELS", "fx/wheels.wav", .9), ("POP", "fx/pop.wav", .6), ("BOOM", "fx/boom.wav", 1.2)]      # five voices, six effects; seconds at most
+# one-shots on the black keys, left to right, two banks of eleven: name, file, seconds at most, Hz
+SHOTS = [("NORTH WIND", "fx/northwind.wav", 2, 7350), ("THE SUN", "fx/thesun.wav", 2, 7350), ("STRONGER", "fx/stronger.wav", 2, 7350), ("TRAVELER", "fx/traveler.wav", 2, 7350), ("WARM CLOAK", "fx/warmcloak.wav", 2, 7350),
+         ("SCRATCH", "fx/scratch.wav", .5, 11025), ("CHIRP", "fx/chirp.wav", .5, 11025), ("REWIND", "fx/rewind.wav", .9, 7350), ("WHEELS", "fx/wheels.wav", .9, 7350), ("POP", "fx/pop.wav", .4, 11025), ("BOOM", "fx/boom.wav", 1.2, 5512),
+         ("LIGHTER", "fx/lighter.wav", .66, 11025), ("INHALE", "fx/inhale.wav", 1, 7350), ("EXHALE", "fx/exhale.wav", 1.25, 7350), ("BONG", "fx/bong.wav", 1.3, 5512), ("SPRAY", "fx/spray.wav", .8, 7350), ("SIREN", "fx/siren.wav", 1.25, 5512),
+         ("AAH", "fx/aah.wav", 1, 5512), ("STAB", "fx/stab.wav", 1, 5512), ("NEEDLE", "fx/needle.wav", .5, 7350), ("ZAP", "fx/zap.wav", 1, 5512), ("SNAP", "fx/snap.wav", 1, 11025)]      # sketch/gen_voices.py, gen_sounds.py, gen_chill.py
 
-def shot(path, secs):
+def shot(path, secs, SHOT_SR):
     x = load(path, sr=SHOT_SR)
     loud = [i for i, v in enumerate(x) if abs(v) > 120]
     x = x[loud[0]:loud[-1] + 1][:int(secs * SHOT_SR)]
@@ -59,12 +60,12 @@ out.append("#define NBREAKS %du\n#define BRK_MAX %du\n" % (len(BREAKS), max(lens
 out.append("static const struct { const char *name; const uint8_t *d; uint32_t len, steps, bpm; } BREAKS[NBREAKS] = {%s};\n"
            % ",".join('{"%s",smp_brk%d,%du,%du,%s}' % (n, i, lens[i], st, f[:-4].split("_")[1]) for i, (n, f, st) in enumerate(BREAKS)))
 lens = []
-for i, (name, f, secs) in enumerate(SHOTS):
-    x = shot(ROOT / f, secs); d = encode(x); total += len(d); lens.append(len(x))
+for i, (name, f, secs, hz) in enumerate(SHOTS):
+    x = shot(ROOT / f, secs, hz); d = encode(x); total += len(d); lens.append(len(x))
     out.append(table("smp_shot%d" % i, d))
 out.append("#define NSHOTS %du\n" % len(SHOTS))
-out.append("static const struct { const char *name; const uint8_t *d; uint32_t len; } SHOTS[NSHOTS] = {%s};\n"
-           % ",".join('{"%s",smp_shot%d,%du}' % (n, i, lens[i]) for i, (n, _, _) in enumerate(SHOTS)))
+out.append("static const struct { const char *name; const uint8_t *d; uint32_t len; float step; } SHOTS[NSHOTS] = {%s};\n"
+           % ",".join('{"%s",smp_shot%d,%du,%.5ff}' % (n, i, lens[i], hz/22050) for i, (n, _, _, hz) in enumerate(SHOTS)))
 # the cymbal on the FX page: the whole crash, mono 11025 Hz, its last 20 ms faded
 cym = load(ROOT / "fx/crash.wav", sr=11025)
 for i in range(441):

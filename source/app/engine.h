@@ -753,6 +753,7 @@ enum { SP_LEVEL, SP_TUNE, SP_LEN, SP_FILT, NSP };
 static volatile uint8_t smpp[NSHOTS][NSP];
 static void smp_reset(int i) { smpp[i][SP_LEVEL] = 70; smpp[i][SP_TUNE] = 50; smpp[i][SP_LEN] = 100; smpp[i][SP_FILT] = 50; }
 static struct { const uint8_t *d; uint32_t n; adpcm_t ad; float a, b, g, fade, ph, inc, env, k, fk, z[2]; uint8_t i, tick; int8_t tr, mode; float o; } sh[NSHOTV];
+#define SBANK 11u                                 /* the black keys: two banks of eleven */
 static uint32_t sh_next;
 static float sh_res;
 #define SHOT_LOOP 64                             /* on st.shot: the REC loop asks, so it never stops a sound */
@@ -766,7 +767,7 @@ static void shot_set(int i)                      /* the knobs, as they are now *
 {
     const volatile uint8_t *q = smpp[sh[i].i];
     sh[i].g = (float)q[SP_LEVEL] * (1.0f / 70.0f);
-    sh[i].inc = 0.5f * fm_exp2f(((float)q[SP_TUNE] - 50.0f) / 50.0f + (float)sh[i].tr / 12.0f);
+    sh[i].inc = SHOTS[sh[i].i].step * fm_exp2f(((float)q[SP_TUNE] - 50.0f) / 50.0f + (float)sh[i].tr / 12.0f);
     sh[i].k = q[SP_LEN] >= 100 ? 1.0f : fm_expf(-1.0f / (SR * 0.015f * fm_exp2f((float)q[SP_LEN] * 0.065f)));
     const int f = q[SP_FILT];
     sh[i].mode = f < 50 ? -1 : f > 50;
@@ -798,7 +799,7 @@ static float shots_frame(void)
         if (!sh[i].d) continue;
         if (!(++sh[i].tick & 63u)) shot_set(i);
         if (sh[i].fade > 0.0f && (sh[i].env -= sh[i].fade) <= 0.0f) { sh[i].d = 0; continue; }
-        sh[i].ph += sh[i].inc;                   /* 11025 Hz: a new sample every other frame, faster or slower with TUNE */
+        sh[i].ph += sh[i].inc;                   /* each at its own rate, faster or slower with TUNE */
         while (sh[i].ph >= 1.0f && sh[i].d) {
             sh[i].ph -= 1.0f;
             if (sh[i].ad.pos >= sh[i].n) { sh[i].d = 0; break; }
