@@ -198,7 +198,7 @@ static PLAT_RAM_CODE void v_sum(float *out)
             h->ph += h->si;
             while (h->ph >= 1.0f) {
                 h->ph -= 1.0f; h->s0 = h->s1;
-                if (h->lp) { if (h->ad.pos == h->lp) h->back = h->ad; else if (h->ad.pos >= h->n) h->ad = h->back; }
+                if (h->lp) { if (h->ad.pos == h->lp) { h->back.pred = h->ad.pred; h->back.idx = h->ad.idx; h->back.pos = h->ad.pos; } else if (h->ad.pos >= h->n) { h->ad.pred = h->back.pred; h->ad.idx = h->back.idx; h->ad.pos = h->back.pos; } }      /* (field by field: a struct would call memcpy, from RAM) */
                 h->s1 = h->ad.pos < h->n ? (float)ad_next(&h->ad, h->d) * (1.0f / 28000.0f) : 0.0f;
             }
             const float s = (h->s0 + (h->s1 - h->s0) * h->ph) * h->g;

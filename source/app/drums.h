@@ -23,7 +23,7 @@ static volatile uint8_t dr_seen[NDR];                    /* counts hits, for the
 /* the patterns that come with it: 1 to 4 are a song's (songs.h); before one is loaded, these kits' own bars */
 enum { K_CLOUD, K_DRY, K_LAZY, K_DEEP, K_DUST, K_BOSSA, K_CLAPS, K_FAT };
 static const uint8_t DPK[NDPAT] = {0xFF, K_LAZY, K_DRY, K_FAT, K_BOSSA, K_DUST, K_CLAPS, K_DEEP};
-static const char *const DPN[NDPAT] = {"1 MAIN", "2 LAZY", "3 DRY", "4 FAT", "5 BOSSA", "6 DUST", "7 CLAPS", "8 DEEP"};
+static const char *const DPN[NDPAT] = {"1 MAIN", "2 LAID BACK", "3 OFFBEAT", "4 STROLL", "5 WALKING", "6 TWO STEP", "7 ROLLING", "8 HALF TIME"};
 
 static int dr_roll(const dtrk_t *t, int k) { return (int)((t->r0 >> k & 1u) | (t->r1 >> k & 1u) << 1); }
 static void dr_roll_set(dtrk_t *t, int k, int r)
