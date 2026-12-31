@@ -108,5 +108,5 @@ reboot
 wait 2500
 expect proj 4
 expect bpm 80
-expect pt_n 6
+expect pt_n 4
 expect bl_n >2

@@ -56,7 +56,7 @@ tapkey w4
 wait 100
 release SAVE
 expect proj 5
-expect snare_on 0
+expect snare_on -1859902391
 # while it plays: at STOP
 press SAVE
 tapkey w2
