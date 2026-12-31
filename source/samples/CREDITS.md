@@ -5,13 +5,13 @@ sample is in it. All of them were cut, retuned, pressed and turned into 16-bit f
 
 | Files | Made from | By | Licence |
 | --- | --- | --- | --- |
-| `drums/`, `loops/` (`gen_drums.py`) | Virtuosity Drums: kick, cross-stick on the snare and on the tom, snare (DUST), shaker, hats, ride | Versilian Studios and contributors | CC0 1.0 |
+| `drums/`, `loops/` (`gen_drums.py`) | Virtuosity Drums: kick, cross-stick on the snare and on the tom, snare (DUST), shaker, hats, ride | played by Austin McMahon, recorded at Virtuosity Musical Instruments, Boston; Versilian Studios | CC0 1.0 |
 | `drums/`, `loops/`: the claps | Versilian Community Sample Library (VCSL) | Versilian Studios | CC0 1.0 |
 | `tones/wurli_*` (`gen_tones.py`) | Greg Sullivan E-Pianos: Wurlitzer EP200 | **Greg Sullivan** (http://www.sullivang.net/), mapped by kinwie | **CC BY 3.0** (https://creativecommons.org/licenses/by/3.0/); changed: cut, retuned, filtered |
 | `tones/cloud_*`, `warm_*`, `aah_*` | pads built by the script, from the sources of this table | BOOMROX | as their sources |
 | `tones/piano_*`, `vibes_*`, `strum_*` | VCSL: Knight upright piano, vibraphone, Strumstick | Versilian Studios | CC0 1.0 |
 | `tones/bass_*` | Meatbass, a double bass played with the fingers | Karoryfer Samples | CC0 1.0 |
-| `fx/northwind`, `thesun`, `stronger`, `traveler`, `warmcloak` (`gen_voices.py`) | voice-zero: Alana Jordan and Alan Davis Drake reading "The North Wind and the Sun" for LibriVox | the readers; collected by Owen T. Yme | public domain, CC0 1.0 |
+| `fx/northwind`, `thesun`, `stronger`, `traveler`, `warmcloak` (`gen_voices.py`) | voice-zero: Alana Jordan and Alan Davis Drake reading "The North Wind and the Sun" for LibriVox | the readers; collected by owentyme (https://github.com/owentyme/voice-zero) | public domain, CC0 1.0 |
 | the other `fx/` (`gen_sounds.py`) | sines and noise | BOOMROX | GPL-3.0-only |
 
 ## Ideas

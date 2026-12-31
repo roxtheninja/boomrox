@@ -22,6 +22,7 @@ expect scatter 0
 turn K2 10
 expect scatter 40
 # a new sequence, in this version; SEL + ARP brings the one before
+turn K3 -25
 press SEL
 tap PLAY
 release SEL

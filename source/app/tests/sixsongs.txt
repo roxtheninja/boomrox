@@ -29,7 +29,7 @@ expect pj_name3 3
 expect pj_name6 6
 expect proj 1
 expect song 0
-expect bpm 88
+expect bpm 82
 shot six-after
 release SAVE
 wait 900

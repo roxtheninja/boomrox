@@ -1,12 +1,12 @@
 # the twelve dark songs: what an empty FM-1 starts with, and each new project
 wait 2500
 expect song 0
-expect bpm 88
+expect bpm 82
 expect playing 0
 expect proj 1
 shot song-live
 tap PLAY
-wait 2800
+wait 2300
 expect hits >0
 expect bass_nt >0
 expect pads_on >0
@@ -16,12 +16,12 @@ press SEL
 tap SAVE
 release SEL
 expect song 1
-expect bpm 94
+expect bpm 78
 press SEL
 tap SAVE
 release SEL
 expect song 2
-expect bpm 78
+expect bpm 74
 press SEL
 tap SAVE
 release SEL
@@ -90,7 +90,7 @@ expect proj 1
 reboot
 wait 2500
 expect song 0
-expect bpm 88
+expect bpm 82
 # an empty place opens with its own
 press SAVE
 wait 300
