@@ -1,0 +1,5 @@
+source/base
+source/app/build
+source/prebuilt
+__pycache__
+*.pyc
