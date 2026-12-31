@@ -743,14 +743,17 @@ static SMALL void draw_mod(int32_t o)
             const uint32_t ms = plat_ms();
             if (dry) { note(ms / 60u, (uint32_t)h); }
             else {
-                const float go = (float)(ms & 4095u) * (1.0f / 4096.0f), bend = (float)lo_p[h ? LO_FLUT : LO_WOW] * (h ? 0.0006f : 0.0018f);
-                const int hold = h ? 1 : 1 + lo_p[LO_CRUSH] / 9;
+                const float go = (float)(ms & 4095u) * (1.0f / 4096.0f), bend = (float)lo_p[LO_WOW] * 0.0018f;
+                const int hold = 1 + lo_p[LO_CRUSH] / 9;
                 for (int i = 0; i < 113; i++) {
-                    const float t = (float)(i / hold * hold) / 113.0f;
-                    float y = fm_sin_turns(FRAC(t * 2.0f + bend * fm_sin_turns(FRAC(t * (h ? 9.0f : 1.0f) + go * (h ? 4.0f : 1.0f))) * 10.0f + 4.0f));
-                    if (h) y *= 1.0f - (float)lo_p[LO_AGE] * 0.008f * (0.5f + 0.5f * fm_sin_turns(FRAC(t * 1.5f + go)));
-                    else { const float w = (float)lo_p[LO_WARM] * 0.03f; y = y * (1.0f + w) / (1.0f + w * fm_fabsf(y)) * (1.0f - (float)lo_p[LO_DULL] * 0.003f); }
-                    v[i] = 0.5f + 0.42f * y;
+                    if (h) {                 /* the gap each kick leaves, and the level the squash holds it to */
+                        const float t = FRAC((float)i * (4.0f / 113.0f)), top = 0.95f - (float)lo_p[LO_SQSH] * 0.003f;
+                        v[i] = top * (1.0f - (float)lo_p[LO_PUMP] * 0.0085f * (t < 0.12f ? 1.0f : fm_expf(-(t - 0.12f) * 4.5f))) * (1.0f - (float)lo_p[LO_AGE] * 0.004f * (0.5f + 0.5f * fm_sin_turns(FRAC((float)i / 80.0f + go))));
+                        continue;
+                    }
+                    const float t = (float)(i / hold * hold) / 113.0f, w = (float)lo_p[LO_TAPE] * 0.03f;
+                    const float y = fm_sin_turns(FRAC(t * 2.0f + bend * fm_sin_turns(FRAC(t + go)) * 10.0f + 4.0f));
+                    v[i] = 0.5f + 0.42f * y * (1.0f + w) / (1.0f + w * fm_fabsf(y)) * (1.0f - (float)lo_p[LO_DULL] * 0.003f);
                 }
                 trace(x, 26, 42, v, 113, me);
             }

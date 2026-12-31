@@ -1,7 +1,7 @@
 # LOFI: ENV twice; the whole mix through an old machine. Eight knobs, five machines on the white keys, saved with the project
 wait 8300
 expect song_1 1
-expect lo_0 25
+expect lo_0 28
 tap PLAY
 wait 500
 tap ENV
@@ -14,13 +14,14 @@ tapkey w0
 expect lo_0 0
 expect lo_3 0
 wait 1500
+expect side 100
 tapkey w4
-expect lo_1 30
-expect lo_5 60
+expect lo_1 28
+expect lo_5 70
 wait 1500
 shot lofi-worn
 turn K2 10
-expect lo_1 70
+expect lo_1 68
 press SEL
 turn K1 -99
 turn K3 99
@@ -29,7 +30,7 @@ expect lo_4 0
 expect lo_6 100
 wait 1000
 tapkey w3
-expect lo_1 55
+expect lo_1 50
 wait 1000
 shot lofi-sampler
 expect guard 0
@@ -41,4 +42,4 @@ tap ENV
 expect page 9
 reboot
 wait 8500
-expect lo_1 55
+expect lo_1 50

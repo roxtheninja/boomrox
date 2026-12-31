@@ -41,7 +41,7 @@ hat = fade(hit(repitch(drum("hh_half_vl3_rr1", MIC), -2), .3, 24000, 12, 7500, .
 for n, x, l in (("hat", hat, .22), ("ride", rd, .2)): m, c = write(out/("drums/%s.wav" % n), x, 22050); tot += c//2; print(n, c//2)
 B = []
 for name, bpm, i, b in BREAKS:
-    x = bar(KITS[i][0], bpm, b); _, c = write(out/("loops/%s_%d.wav" % (name, bpm)), x, 11025); H, P = make(KITS[i][0])[:2]; kk = 0
+    x = bar(KITS[i][0], bpm, b); _, c = write(out/("loops/%s_%d.wav" % (name, bpm)), x, 10000); H, P = make(KITS[i][0])[:2]; kk = 0
     for n, st, v in P(b): kk |= (n == "k") << st
     f = lambda q: min([st for n, st, v in P(b) if n in q and st] or [2]); B.append({"name": name, "kicks": kk | kk << 16, "fill": [0, f("s"), f("gr") if any(n in "gr" for n, _, _ in P(b)) else 2]}); print("%-10s %d" % (name, c//2))
 (out/"drums/kits.json").write_text(json.dumps({"kits": J, "breaks": B}, indent=1)); print("drums %d B" % tot)

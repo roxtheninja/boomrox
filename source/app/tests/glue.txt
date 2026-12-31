@@ -34,5 +34,6 @@ expect glue 0
 tap PLAY
 wait 3000
 expect glue_db10 0
-expect side 100
+# the sidechain is LOFI's: PUMP
+expect side <101
 shot mix-off

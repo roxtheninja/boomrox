@@ -23,7 +23,7 @@ KEY = {
 }
 LOW = {
  "one":  [(0, 6, 0)], "nod": [(0, 4, 0), (7, 1, 0)], "walk": [(0, 3, 0), (4, 2, 2), (6, 2, 4)], "oct": [(0, 3, 0), (3, 1, 0), (6, 1, 7)], "lazy": [(0, 5, 0), (6, 2, 4)],
- "ONE":  [(0, 12, 0)], "NOD": [(0, 5, 0), (7, 2, 0), (10, 3, 0), (15, 1, 4)], "WALK": [(0, 4, 0), (4, 3, 4), (8, 3, 7), (12, 2, 4), (14, 2, 2)], "SOFT": [(0, 8, 0), (10, 4, 0)], "SOFTB": [(0, 8, 0), (9, 2, 4), (12, 3, 7)], "BOB": [(0, 2, 0), (3, 2, 0), (7, 1, 7), (10, 3, 0), (14, 2, 4)],
+ "ONE":  [(0, 12, 0)], "NOD": [(0, 5, 0), (7, 2, 0), (10, 3, 0), (15, 1, 4)], "WALK": [(0, 4, 0), (4, 3, 4), (8, 3, 7), (12, 2, 4), (14, 2, 2)], "SOFT": [(0, 7, 0), (7, 2, 0), (10, 4, 0), (15, 1, 4)], "SOFTB": [(0, 6, 0), (7, 2, 4), (10, 3, 7), (14, 2, 4)], "BOB": [(0, 2, 0), (3, 2, 0), (7, 1, 7), (10, 3, 0), (14, 2, 4)],
 }
 def keys(ch, ways):
     ev = []; at = 0; i = 0; sp = 16 if ways[0].isupper() else 32//len(ch) if len(ch) <= 4 else 64//len(ch)
@@ -74,7 +74,7 @@ LOFI = {"SPRAY CAN": 2, "SECOND SIDE": 2, "CORNER STORE": 2, "CURB WAX": 3, "ARC
 def q(s): return '"%s"' % s
 def song(s):
     name, bpm, key, sc, lp, pr, bs, bp, vol, lay, c1, w1, c2, w2, bl, main, mid, top = s
-    vol = (min(100, round(vol[0]*1.4)), vol[1], round(vol[2]*{"UPRIGHT": .95, "SUB": .27, "808": .32, "MOOG": .6, "DUSTY": .6}.get(bs, .8)), min(100, round(vol[3]*1.35)))      # the balance of the sketches: the drums over the pads, the bass under them
+    vol = (min(100, round(vol[0]*1.4)), vol[1], min(100, round(vol[2]*{"SUB": .56, "808": .62, "MOOG": .95, "DUSTY": 1.0, "UPRIGHT": 1.5}.get(bs, 1))), min(100, round(vol[3]*1.35)))      # the balance of the sketches: the drums over the pads, the bass under them
     a, b = C(c1), C(c2); main, *as_ = main.split("@"); lps = main == "loop"; kit = KN.index(dict(zip(L, "CLOUD FAT LAZY CLAPS BOSSA DRY DUST DEEP".split()))[lp] if lps else (as_ or [main])[0])
     atm = [keys(a, w1), keys(a, w2), keys(b, (w2[0], w2[1])), keys(a[:2] if name != "SECOND SIDE" else [a[2], a[0]], ("HOLD", "SING"))]
     bas = [low(a, (bl[0], "ONE" if bl[0].isupper() else "one")), low(a, bl), low(b, (bl[1], bl[0])), "."*32]

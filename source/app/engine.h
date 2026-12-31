@@ -1215,7 +1215,7 @@ static void engine_frame(float *outl, float *outr)
     if (FX_KEEP >> FX_CYMBAL & 1u) cymbal_frame(spb, cg, &cl, &cr);
     else (void)cg;
     const float side = glue_side(dk, bl, spb);
-    float l = bl * glue_bk + (pl + ql + sl + cl + lyr[0]) * side + gl, r = br * glue_bk + (pr + qr + sr + cr + lyr[1]) * side + gr;
+    float l = bl * glue_bk + (pl + sl + cl + lyr[0]) * side + ql * glue_bs + gl, r = br * glue_bk + (pr + sr + cr + lyr[1]) * side + qr * glue_bs + gr;
     const float up = live_build(&l, &r);                     /* the tails go on when it cuts */
     static lim_t lw = {.g = 1.0f}, lm = {.g = 1.0f};
     wl = e * 0.7f + wl * wet; wr = e * 0.7f + wr * wet;

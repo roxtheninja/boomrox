@@ -732,8 +732,8 @@ static const knob_t LYK[NLY][2][4] = {        /* the layers': what each is, and 
     {{{"LEVEL", &ly_v[3]}, {"TONE", &ly_p[3][LP_A]}, {"WIDTH", &ly_p[3][LP_B]}, {"TRAFFIC", &ly_p[3][LP_C]}}, LSPACE(3)}};
 #undef LSPACE
 static const knob_t LOK[2][4] = {            /* LOFI, the other side of the layers' page */
-    {{"WOW", &lo_p[LO_WOW]}, {"CRUSH", &lo_p[LO_CRUSH]}, {"WARM", &lo_p[LO_WARM]}, {"DULL", &lo_p[LO_DULL]}},
-    {{"FLUTTER", &lo_p[LO_FLUT]}, {"AGE", &lo_p[LO_AGE]}, {"MONO", &lo_p[LO_MONO]}, {"HISS", &ly_v[LY_TAPE]}}};
+    {{"WOW", &lo_p[LO_WOW]}, {"CRUSH", &lo_p[LO_CRUSH]}, {"TAPE", &lo_p[LO_TAPE]}, {"DULL", &lo_p[LO_DULL]}},
+    {{"SQUASH", &lo_p[LO_SQSH]}, {"PUMP", &lo_p[LO_PUMP]}, {"AGE", &lo_p[LO_AGE]}, {"NOISE", &ly_v[LY_VINYL]}}};
 static const char *const EN[NENG] = {"LOOPS", "PADS", "BASS", "DRUMS"};
 static volatile uint8_t *const CV[NT] = {&st.brk_vol, &st.pad_vol, &bass_vol, &shot_vol, &dr_vol, &ly_vol};      /* each channel's level */
 static const char *const HK[NENG][4] = {     /* the knobs while a step is held */

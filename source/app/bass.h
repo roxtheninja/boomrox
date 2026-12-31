@@ -99,7 +99,7 @@ static float bs_osc(float inc, int hit, int acc)
         }
         ph += fm_clampf(inc * st, 0.0f, 3.0f);
         while (d && ph >= 1.0f) { ph -= 1.0f; s0 = s1; s1 = ad.pos < n ? (float)ad_next(&ad, d) * (1.0f / 28000.0f) : 0.0f; }
-        x = 1.1f * (s0 + (s1 - s0) * ph) * (0.35f + 0.65f * body);
+        x = 1.4f * (s0 + (s1 - s0) * ph) * (0.35f + 0.65f * body);
     } else if (snd == BS_808) {              /* a drum that has a note, pushed until a small speaker hears it */
         x = bs_sin(low * (0.12f + 0.7f * dep) + 4.0f) * body;
     } else if (snd == BS_REESE) {
@@ -126,5 +126,6 @@ static float bs_osc(float inc, int hit, int acc)
         x *= 0.98f;
     }
     t2 = flush(t2 + (x - t2) * 0.030f);       /* the lows of the voice go: they are the sine's */
-    return (x - t2) * 1.15f + (snd == BS_808 ? 0.95f : 0.62f) * amp * low * body;
+    const float two = snd == BS_808 || snd == BS_ORGAN ? 0.0f : 0.30f * (2.0f * low * low - 1.0f);      /* an octave over the sine, as tape would add: what a small speaker can say of it */
+    return (x - t2) * 1.15f + ((snd == BS_808 ? 0.95f : 0.68f) * low + two) * amp * body;
 }

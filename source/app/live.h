@@ -57,31 +57,34 @@ static void lf_run(lfilt_t *f, float to, float *l, float *r)     /* the DJ filte
     }
 }
 
-/* and its sidechain, the pump of house and techno. At each hit of the drums' kick the rest gives way, 4 dB at 40 and 8 at 100, and
- * comes back in time, within the beat; the kick stays as it is, and the break, which has hits of its own, gives six tenths. One that is not
- * heard (muted, or its level down) moves nothing. For jungle, the lows of the break do the same to all that is not break or drums */
+/* the sidechain (LOFI's PUMP). At each hit of the drums' kick the pads, the layers and the tails give way, to 14 dB at 100, and come back within the
+ * beat, a little late, so that they breathe; the bass gives six tenths of it, and has the room when the kick has gone. A kick that is not heard
+ * (muted, or its level down) moves nothing. The lows of a break do the same, less */
 #ifndef SIDE_BK
 #define SIDE_BK 5.0f
 #endif
-static float glue_bk = 1.0f;                             /* what the break's own gain is */
+static float glue_bk = 1.0f, glue_bs = 1.0f;             /* what the break's own gain is, and the bass's */
+static volatile uint8_t lo_p[8];                         /* LOFI's knobs (lofi.h) */
 static inline float glue_side(float kick, float brk, float spb)
 {
-    static float env, lev, k = 0.999f, lo, be;
+    static float env, lev, k = 0.999f, lo, be, pm;
     static uint32_t hold;
     static uint8_t seen;
-    if (glue_am == 0.0f) { env = lev = lo = be = 0.0f; seen = dr_seen[DR_BD]; glue_sc = glue_bk = 1.0f; return 1.0f; }
-    const float a = fm_fabsf(kick) * 8.0f, amt = glue_am * (0.0112f - 0.00005f * glue_am);
+    pm += ((float)lo_p[5] * 0.01f - pm) * 0.001f;
+    if (pm < 0.002f) { env = lev = lo = be = 0.0f; seen = dr_seen[DR_BD]; glue_sc = glue_bk = glue_bs = 1.0f; return 1.0f; }
+    const float a = fm_fabsf(kick) * 8.0f, amt = pm * (1.25f - 0.45f * pm);
     if (a > lev) lev = a < 1.0f ? a : 1.0f; else lev = flush(lev * 0.9998f);
-    if (seen != dr_seen[DR_BD]) { seen = dr_seen[DR_BD]; env = 1.0f; hold = 330u; k = 1.0f - 1.0f / (spb * 1.2f); }
+    if (seen != dr_seen[DR_BD]) { seen = dr_seen[DR_BD]; env = 1.0f; hold = (uint32_t)(spb * 0.35f); k = 1.0f - 1.0f / (spb * 1.25f); }
     else if (hold) hold--;
     else env = flush(env * k);
     lo = flush(lo + (brk - lo) * 0.028f);                /* the break under 100 Hz */
     if (!(lo > -99.0f && lo < 99.0f)) lo = be = 0.0f;
     const float b = fm_fabsf(lo);
-    be = flush(be + (b - be) * (b > be ? 0.03f : 0.0007f));
-    const float d = env * lev, bd = fm_clampf(be * SIDE_BK, 0.0f, 0.7f);
-    glue_bk += (1.0f - 0.6f * amt * d - glue_bk) * 0.02f;
-    glue_sc += (1.0f - amt * (d > bd ? d : bd) - glue_sc) * 0.02f;
+    be = flush(be + (b - be) * (b > be ? 0.03f : 0.0005f));
+    const float d = env * lev, bd = fm_clampf(be * SIDE_BK, 0.0f, 0.8f), to = amt * (d > bd ? d : bd);
+    glue_bk += (1.0f - 0.4f * amt * d - glue_bk) * 0.012f;
+    glue_sc += (1.0f - to - glue_sc) * 0.012f;
+    glue_bs += (1.0f - 0.6f * to - glue_bs) * 0.012f;
     return glue_sc;
 }
 
