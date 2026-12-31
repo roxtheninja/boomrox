@@ -1,0 +1,152 @@
+# FX: a white key an effect, the black ones its tracks (bits: 1 break, 2 pads, 4 bass, 8 samples, 16 drums)
+wait 2500
+expect bare 1
+tap PLAY
+tap FX
+expect fx_on 0
+# a tap: on; again: off
+tapkey w5
+expect fx_on 32
+expect fx_rt 17
+tapkey w5
+expect fx_on 0
+# held: only while it is down
+key w5 down
+wait 500
+expect fx_mask_drum 16
+key w5 up
+wait 50
+expect fx_on 0
+expect fx_mask_drum 0
+# held, and its tracks: off the drums, onto the bass; it stays
+key w6 down
+wait 400
+expect fx_rt 11
+tapkey b3
+tapkey b0
+expect fx_rt 26
+wait 100
+shot fx-route
+key w6 up
+wait 50
+expect fx_on 64
+expect fx_mask_drum 32
+# with one hand: the last one touched
+tapkey b3
+expect fx_rt 10
+expect fx_mask_drum 0
+expect fx_on 64
+tapkey b5
+expect fx_rt 42
+tapkey b5
+expect fx_rt 10
+tapkey b6
+expect fx_rt 63
+tapkey b6
+expect fx_rt 0
+tapkey b1
+expect fx_rt 2
+# kept with the project
+tap PLAY
+tap SAVE
+wait 300
+reboot
+wait 2500
+tap FX
+expect fx_on 64
+tapkey w6
+tapkey w6
+expect fx_rt 2
+# all off
+tapkey b10
+expect fx_on 0
+# opened from an engine, a key is that engine's: LOWPASS on the drums and on nothing else; from the bass, on it too; off there, on in the drums
+press SEL
+tap HOME
+release SEL
+tap HOME
+expect page 8
+tap FX
+tapkey w0
+expect fx_rt 16
+expect fx_on 1
+tap FX
+tap HOME
+tap HOME
+tap HOME
+expect page 7
+tap FX
+tapkey w0
+expect fx_rt 20
+expect fx_on 1
+tapkey w0
+expect fx_rt 16
+expect fx_on 1
+tap FX
+# each sound of the drums its filter
+press SEL
+tap HOME
+release SEL
+tap HOME
+tapkey b1
+turn K4 -4
+expect dr_flt 30
+tapkey b0
+expect dr_flt 50
+tap SAVE
+wait 800
+reboot
+wait 2500
+tap HOME
+tapkey b1
+expect dr_flt 30
+# the layers' own: opened from their page; with the mixer, EQ and knobs; kept
+press SEL
+tap HOME
+release SEL
+tap FX
+tapkey b10
+tap FX
+tap ENV
+tap FX
+expect fx_to 5
+tapkey w0
+expect fx_mask_lay 128
+expect fx_rt 32
+turn K2 5
+expect lay_rev 10
+tap FX
+tap ENV
+tap EDIT
+tap EDIT
+turn SELECT -1
+expect eq_to 5
+turn K1 -5
+expect lay_low 40
+tap EDIT
+# DIRT, on SYNTH and on BASS
+tap HOME
+tap HOME
+tap HOME
+expect page 1
+turn K4 -40
+expect dirt_synth 0
+tap HOME
+expect page 7
+turn K4 10
+expect dirt_bass 70
+tap SAVE
+wait 300
+reboot
+wait 2500
+expect fx_mask_lay 128
+expect lay_rev 10
+expect lay_low 40
+expect dirt_synth 0
+expect dirt_bass 70
+press SEL
+tap SAVE
+release SEL
+wait 1500
+expect fx_mask_lay 0
+expect dirt_synth 30

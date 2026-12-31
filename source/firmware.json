@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "boomrox",
+  "name": "BOOMROX",
+  "author": "BOOMROX",
+  "license": "GPL-3.0-only",
+  "tagline": "boombap and lofi, live",
+  "description": "Industrial loops, metal and acid sequences that never quite repeat, bass and a hard drum machine, for playing dark techno live.",
+  "tags": ["groovebox", "sampler", "generative"],
+  "install": "https://github.com/roxtheninja/boomrox",
+  "source": "https://github.com/roxtheninja/boomrox",
+  "hardware": {
+    "models": ["FM-1"],
+    "flash": ["856014", "B36014"],
+    "features": ["usb-audio-in", "usb-audio-out", "screen-reader", "companion"]
+  },
+  "credits": "What it is built from is on the last page of the manual."
+}
