@@ -48,45 +48,41 @@ def low(ch, ways):
 # chords: a degree and its colour. : ninth, + seventh, * sixth, ^ sus2, " triad
 def C(s): return [(int(x[0]), x[1:]) for x in s.split()]
 X = ""
-DR = {   # kick, snare, clap (or rim), closed, open, tom, percussion, cymbal (or ride)
- "none": [X]*8, "ride": [X, X, X, X, X, X, X, "x...x.x.x...x.x."], "shake": [X, X, X, X, X, X, "x.x.x.x.x.x.x.x.", X], "perc": [X, X, X, X, X, X, "...x......x..x..", "X..............................."],
- "tops": [X, X, "............x...", "x.x.x.x.x.x.x.x.", "..............x.", X, X, "X..............................."],
- "nod": ["X......xx.X.....X..x...x..X.....", "....X.......X...", X, "x.x.x.x.x.x.x.x.", X, X, X, X],
- "nod+": ["X......xx.X.....X..x...x..X....x", "....X..x.x..X...", X, "x.xxx.x.x.xxx.x.", "..............................x.", X, "...x......x.....", "X..............................."],
- "rim": ["X.....x...X.....X.....x..xX.....", X, "....X.......X...", "x...x...x...x...", X, X, "x.x.x.x.x.x.x.x.", X],
- "rim+": ["X.....x...X.....X.....x..xX.....", "............................x..x", "....X.......X...", "x.x.x.x.x.x.x.x.", X, "..............................x.", "x.x.x.x.x.x.x.x.", "x...x...x...x..."],
- "jazz": ["X.........x.....X......x..x.....", "....X..x....X..x", X, X, X, X, X, "X...x.x.X...x.x."],
- "jazz+": ["X.........x.....X......x..x.....", "....X..x.x..X..x", X, "....x.......x...", X, X, "..............x..x............x.", "X..xx.x.X..xx.x."],
- "half": ["X.........x.....X......x........", "........X.......", X, "x...x...x...x.x.", X, X, X, X], "half+": ["X.........x.....X..x...x........", "........X.....x.", X, "x.x.x.x.x.x.xxx.", "......x.........", X, ".....x..........", "X..............................."],
- "gone": [X, X, X, "x.......x.......", X, X, X, X], "bd": ["X...............X...............", X, X, X, X, X, X, X],
+J = __import__("json").loads((pathlib.Path(__file__).resolve().parents[1]/"samples/drums/kits.json").read_text())["kits"]; KN = [k["name"] for k in J]
+DR = {   # kick, rim, ghost, shaker, hat, tom, shaker back, ride
+ "none": [X]*8, "ride": [X, X, X, X, X, X, X, "x...x.x.x...x.x."], "shake": [X, X, X, X, "......x.......x.", X, X, X], "perc": [X, X, "...x......x..x..", X, X, X, X, "X..............................."],
+ "tops": [X, X, ".......x.......x", X, "..............x.", X, X, "x...x...x...x..."], "bd": ["X...............X...............", X, X, X, X, X, X, X], "gone": [X, X, X, "x.......x.......", X, X, X, X],
 }
+def more(k, **a): d = list(k); [d.__setitem__(int(i[1:]), v) for i, v in a.items()]; return d
+for k in J: DR[k["name"]] = k["pat"]; DR[k["name"]+"+"] = more(k["pat"], t4="..............x.", t5="............................x.x."); DR[k["name"]+"*"] = more(k["pat"], t7="x...x.x.x...x.x.")
 #  name            bpm key sc   loop         keys           bass      cut res env dec   loop keys bass drums  lay: vinyl tape rain street
 S = [
- ("GOLDEN HOUR",    88, 0, MIN, "OLLIE",      "SUNSET",      "UPRIGHT", (45, 20, 45, 55), (56, 98, 66, 56), (50, 35, 0, 25), "0: 3: 6+ 2+", ("hold", "lift"), "0: 3: 5+ 4+", ("hold", "sing"), ("nod", "lazy"), "loop", "shake", "tops"),
+ ("GOLDEN HOUR",    88, 0, MIN, "OLLIE",      "CLOUD",      "UPRIGHT", (45, 20, 45, 55), (56, 98, 66, 56), (50, 35, 0, 25), "0: 3: 6+ 2+", ("hold", "lift"), "0: 3: 5+ 4+", ("hold", "sing"), ("nod", "lazy"), "loop", "shake", "tops"),
  ("BENCH TALK",     94, 7, DOR, "KICKFLIP",   "WAVY PAD",       "MOOG",    (48, 25, 45, 40), (54, 98, 60, 54), (45, 25, 0, 30), "0: 3: 0: 6+", ("hold", "hold"), "1+ 4+ 0: 0:", ("swap", "lift"), ("oct", "nod"), "loop", "perc", "tops"),
- ("RAINY STAIRS",   78, 9, MIN, "MANUAL",     "CLOUD",  "SUB",     (45, 40, 50, 40), (54, 100, 52, 54), (40, 30, 55, 0), "0: 5+ 2+ 6*", ("hold", "lift"), "3: 4+ 0: 5+", ("hold", "sing"), ("lazy", "one"), "loop", "shake", "ride"),
- ("SPRAY CAN",      90, 4, MIN, "BOARDSLIDE", "STRINGS",     "808",     (50, 50, 50, 45), (56, 96, 54, 54), (45, 0, 0, 40), "0: 0: 5+ 4+", ("hold", "swap"), "0: 6+ 5+ 4+", ("swap", "hold"), ("nod", "oct"), "loop", "perc", "tops"),
- ("SECOND SIDE",    84, 2, DOR, "NOLLIE",     "WARM TAPE",    "UPRIGHT", (42, 45, 45, 55), (56, 100, 66, 52), (60, 35, 0, 0), "1+ 4+ 0: 0:", ("hold", "lift"), "3+ 6+ 2+ 5+", ("swap", "hold"), ("walk", "walk"), "loop", "none", "perc"),
- ("CURB WAX",       96, 5, MIN, "GRIND",      "DUSTY PAD", "DUSTY",   (46, 30, 45, 40), (50, 100, 52, 52), (50, 25, 0, 30), "0+ 0+ 3+ 4+", ("swap", "hold"), "5+ 4+ 3+ 0+", ("hold", "lift"), ("oct", "nod"), "loop", "perc", "tops"),
- ("SUNDAY TAPE",    86, 10, MAJ, "HEELFLIP",  "KEYS + PAD",    "UPRIGHT", (44, 20, 45, 55), (54, 98, 66, 52), (40, 60, 0, 20), "3+ 2+ 1: 0:", ("push", "hold"), "1: 4+ 2+ 5+", ("hold", "sing"), ("walk", "lazy"), "loop", "shake", "ride"),
- ("LAST BUS",       72, 1, MIN, "FAKIE",      "HAZE",    "SUB",     (45, 40, 50, 40), (56, 94, 52, 54), (45, 40, 40, 35), "0: 5+ 3: 4+", ("hold", "hold"), "2+ 6+ 5+ 4+", ("hold", "hold"), ("one", "lazy"), "loop", "none", "ride"),
- ("PORCH LIGHT",    82, 3, MAJ, "MANUAL",     "GLASS PAD",       "UPRIGHT", (45, 20, 45, 55), (54, 100, 66, 62), (50, 30, 0, 30), "0: 5+ 1: 4+", ("hold", "lift"), "3+ 4+ 2+ 5+", ("hold", "sing"), ("lazy", "nod"), "rim", "rim", "rim+"),
- ("ARCADE CLOSED",  92, 6, DOR, "KICKFLIP",   "PULSING",   "SQUARE",  (38, 25, 40, 35), (54, 98, 62, 62), (35, 45, 0, 20), "0: 3+ 0: 4+", ("hold", "hold"), "2+ 3+ 6+ 0:", ("hold", "swap"), ("oct", "oct"), "nod", "nod", "nod+"),
- ("CORNER STORE",   87, 8, DOR, "OLLIE",      "WURLITZER",       "UPRIGHT", (45, 45, 45, 55), (54, 98, 68, 60), (55, 25, 0, 35), "1+ 4+ 0: 5+", ("push", "ans"), "3+ 6+ 1+ 4+", ("sing", "two"), ("walk", "walk"), "jazz", "jazz", "jazz+"),
- ("GOODNIGHT CREW", 70, 11, MIN, "FAKIE",     "LOW CLOUD",        "ORGAN",   (40, 40, 45, 40), (54, 94, 64, 60), (45, 50, 50, 0), "0: 2+ 5+ 6*", ("hold", "hold"), "3: 0: 5+ 4+", ("hold", "lift"), ("one", "lazy"), "half", "half", "half+"),
+ ("RAINY STAIRS",   78, 9, MIN, "MANUAL",     "FELT PIANO",  "SUB",     (45, 40, 50, 40), (54, 100, 52, 54), (40, 30, 55, 0), "0: 5+ 2+ 6*", ("hold", "lift"), "3: 4+ 0: 5+", ("hold", "sing"), ("lazy", "one"), "DUST", "DUST+", "DUST*"),
+ ("SPRAY CAN",      90, 4, MIN, "BOARDSLIDE", "WARM TAPE",     "808",     (50, 50, 50, 45), (56, 96, 54, 54), (45, 0, 0, 40), "0: 0: 5+ 4+", ("hold", "swap"), "0: 6+ 5+ 4+", ("swap", "hold"), ("nod", "oct"), "loop", "perc", "tops"),
+ ("SECOND SIDE",    84, 2, DOR, "NOLLIE",     "WURLITZER",    "UPRIGHT", (42, 45, 45, 55), (56, 100, 66, 52), (60, 35, 0, 0), "1+ 4+ 0: 0:", ("hold", "lift"), "3+ 6+ 2+ 5+", ("swap", "hold"), ("walk", "walk"), "loop", "none", "perc"),
+ ("CURB WAX",       96, 5, MIN, "GRIND",      "DUSTY EP", "DUSTY",   (46, 30, 45, 40), (50, 100, 52, 52), (50, 25, 0, 30), "0+ 0+ 3+ 4+", ("swap", "hold"), "5+ 4+ 3+ 0+", ("hold", "lift"), ("oct", "nod"), "FAT", "FAT+", "FAT*"),
+ ("SUNDAY TAPE",    86, 10, MAJ, "HEELFLIP",  "STRUM",    "UPRIGHT", (44, 20, 45, 55), (54, 98, 66, 52), (40, 60, 0, 20), "3+ 2+ 1: 0:", ("push", "hold"), "1: 4+ 2+ 5+", ("hold", "sing"), ("walk", "lazy"), "loop", "shake", "ride"),
+ ("LAST BUS",       72, 1, MIN, "FAKIE",      "CHOIR",    "SUB",     (45, 40, 50, 40), (56, 94, 52, 54), (45, 40, 40, 35), "0: 5+ 3: 4+", ("hold", "hold"), "2+ 6+ 5+ 4+", ("hold", "hold"), ("one", "lazy"), "loop", "none", "ride"),
+ ("PORCH LIGHT",    82, 3, MAJ, "MANUAL",     "VIBES",       "UPRIGHT", (45, 20, 45, 55), (54, 100, 66, 62), (50, 30, 0, 30), "0: 5+ 1: 4+", ("hold", "lift"), "3+ 4+ 2+ 5+", ("hold", "sing"), ("lazy", "nod"), "LAZY", "LAZY+", "LAZY*"),
+ ("ARCADE CLOSED",  92, 6, DOR, "KICKFLIP",   "WAVY PAD",   "SQUARE",  (38, 25, 40, 35), (54, 98, 62, 62), (35, 45, 0, 20), "0: 3+ 0: 4+", ("hold", "hold"), "2+ 3+ 6+ 0:", ("hold", "swap"), ("oct", "oct"), "DRY", "DRY+", "DRY*"),
+ ("CORNER STORE",   87, 8, DOR, "OLLIE",      "WARM TAPE",       "UPRIGHT", (45, 45, 45, 55), (54, 98, 68, 60), (55, 25, 0, 35), "1+ 4+ 0: 5+", ("push", "ans"), "3+ 6+ 1+ 4+", ("sing", "two"), ("walk", "walk"), "BOSSA", "BOSSA+", "BOSSA*"),
+ ("GOODNIGHT CREW", 70, 11, MIN, "FAKIE",     "CLOUD",        "ORGAN",   (40, 40, 45, 40), (54, 94, 64, 60), (45, 50, 50, 0), "0: 2+ 5+ 6*", ("hold", "hold"), "3: 0: 5+ 4+", ("hold", "lift"), ("one", "lazy"), "DEEP", "DEEP+", "DEEP*"),
 ]
 def q(s): return '"%s"' % s
 def song(s):
     name, bpm, key, sc, lp, pr, bs, bp, vol, lay, c1, w1, c2, w2, bl, main, mid, top = s
-    a, b = C(c1), C(c2); lps = main == "loop"
+    vol = (min(100, round(vol[0]*1.4)), vol[1], round(vol[2]*{"UPRIGHT": .95, "SUB": .6, "808": .62, "MOOG": .75, "DUSTY": .78}.get(bs, .8)), min(100, round(vol[3]*1.5)))      # the balance of the sketches: the drums over the pads, the bass under them
+    a, b = C(c1), C(c2); lps = main == "loop"; kit = KN.index(dict(zip(L, "CLOUD FAT LAZY CLAPS BOSSA DRY DUST DEEP".split()))[lp] if lps else main)
     atm = [keys(a, w1), keys(a, w2), keys(b, (w2[0], w2[1])), keys(a[:2] if name != "SECOND SIDE" else [a[2], a[0]], ("HOLD", "SING"))]
     bas = [low(a, (bl[0], "one")), low(a, bl), low(b, (bl[1], bl[0])), "."*32]
     dr = [DR["none"] if lps else DR[main], DR[mid], DR[top], DR["gone"] if lps else DR["bd"]]
     if lps: bt = "{{{0}}, {{28, 4, 0, K(KP_R16)}}, {{12, 2, 5, 0}, {14, 2, 5, 0}, {28, 4, 0, K(KP_R8)}}, {{0, 2, 1, 0}, {16, 2, 1, K(KP_DUB)}}}"; only = 8
     else: bt = "{{{0}}, {{0}}, {{0}}, {{0}}}"; only = 15
     sw = 0
-    return "    {%s, %d, %d, %d, %d, %d, BS_%s, {%s}, {%s}, %d, %d, 0, {%s}, 50,      /* %s, %s */\n     {%s},\n     {%s},\n     %s, %d,\n     {%s}}" % (
+    return "    {%s, %d, %d, %d, %d, %d, BS_%s, {%s}, {%s}, %d, %d, 0, {%s}, 50,      /* %s, %s */\n     {%s},\n     {%s},\n     %s, %d, %d,\n     {%s}}" % (
         q(name), bpm, key, sc, L.index(lp), P.index(pr), bs, ", ".join(map(str, bp)), ", ".join(map(str, vol)), 50, 25, ", ".join(map(str, lay)), lp, pr,
-        ", ".join(map(q, bas)), ",\n      ".join(map(q, atm)), bt, only, ",\n      ".join("{%s}" % ", ".join(map(q, d)) for d in dr))
+        ", ".join(map(q, bas)), ",\n      ".join(map(q, atm)), bt, only, kit, ",\n      ".join("{%s}" % ", ".join(map(q, d)) for d in dr))
 f = pathlib.Path(sys.argv[1]); s = f.read_text(); i = s.index("static const song_t SONG[NSONG] = {"); j = s.index("\n};", i)
 f.write_text(s[:i] + "static const song_t SONG[NSONG] = {      /* written by sketch/gen_songs.py */\n" + ",\n".join(map(song, S)) + "," + s[j:])

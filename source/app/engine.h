@@ -202,7 +202,6 @@ static int brk_whole(void)                   /* for the tests: the break in memo
 #endif
 
 
-static const uint32_t KICKS[NBREAKS] = {0x85090581u, 0x04850485u, 0x06410441u, 0x04490449u, 0x84490409u, 0x24852485u, 0x14210521u, 0x06010401u};      /* where each break has its kicks */
 static int brk_two(uint32_t i) { return i < NBREAKS && BREAKS[i].steps == 32u; }
 static void scene_enter(uint32_t i, int now)
 {
@@ -512,12 +511,11 @@ static float fill_read(float spb, uint32_t step, float x, uint32_t n16, float sr
     /* K kick, S snare, s soft snare, g ghost, r the snare twice */
     static const char *const F[NFILL] = {"K.S.gggsSsSSg.Ks", "KgKgSgKgKgKgSggS", "S.ggK.sKgKsgS.SS",
                                          "K.sSgsK.sSgsSsSS", "K..KS.g.ssSSrrrr"};
-    static const uint8_t KIT[NBREAKS][3] = {{0, 4, 7}, {0, 4, 7}, {0, 4, 31}, {0, 4, 7}, {0, 4, 2}, {0, 4, 2}, {0, 4, 7}, {0, 8, 30}};
     uint32_t k = step % 16u;
     char c = F[fill_kind % NFILL][k];
     if (c == '.') return 0.0f;
     int w = c == 'K' ? 0 : c == 'g' ? 2 : 1;
-    uint32_t at = st.scn < NBREAKS ? KIT[st.scn][w] : w == 0 ? 0u : w == 1 ? 4u : 2u;
+    uint32_t at = st.scn < NBREAKS ? BRKHIT[st.scn][w] : w == 0 ? 0u : w == 1 ? 4u : 2u;
     at %= n16;
     float g = c == 's' ? 0.55f : c == 'g' || c == 'r' ? 0.8f : 1.0f, L = spb;
     if (c == 's' || c == 'r') g *= 0.7f + 0.3f * (float)k / 15.0f;
@@ -822,7 +820,7 @@ static float shots_frame(void)
  * (one tracker channel), a quieter roll of sixteenths on the last beat of the first bar of each step, and a pan that moves one
  * notch per hit, left to right and back (15 positions) ---- */
 #define CYM_V 2
-static struct { adpcm_t ad; uint32_t n, len; float g, a; uint8_t on; } cym[CYM_V];
+static struct { adpcm_t ad; uint32_t n, len; float g, a, h; uint8_t on; } cym[CYM_V];
 static void cymbal_frame(float spb, float gain, float *l, float *r)
 {
     (void)spb;
@@ -838,7 +836,7 @@ static void cymbal_frame(float spb, float gain, float *l, float *r)
             for (int v = 0; v < CYM_V; v++)          /* the new hit cuts the old one, with a short fade */
                 if (cym[v].on && cym[v].len > cym[v].n + 330u) cym[v].len = cym[v].n + 330u;
             uint32_t m = hit % 28u, p = m < 14u ? m : 28u - m;      /* 0..14..0 */
-            cym[next].ad = (adpcm_t){0, 0, 0}; cym[next].n = 0; cym[next].on = 1;
+            cym[next].ad = (adpcm_t){0, 0, 0}; cym[next].n = 0; cym[next].h = 0.0f; cym[next].on = 1;
             cym[next].len = CYMBAL_LEN;
             cym[next].g = roll ? 0.55f : 1.0f;
             cym[next].a = (float)(p + 1u) * (0.25f / 16.0f);        /* 0 .. a quarter turn, left .. right */
@@ -849,7 +847,8 @@ static void cymbal_frame(float spb, float gain, float *l, float *r)
     float xl = 0.0f, xr = 0.0f;
     for (int v = 0; v < CYM_V; v++) {
         if (!cym[v].on) continue;
-        float f = (float)ad_next(&cym[v].ad, smp_cymbal) / 32768.0f;
+        float f = cym[v].h;                          /* recorded at half the rate: every other frame is between two */
+        if (cym[v].n & 1u) { cym[v].h = (float)ad_next(&cym[v].ad, smp_cymbal) / 32768.0f; f = 0.5f * (f + cym[v].h); }
         if (cym[v].n + 330u >= cym[v].len) f *= (float)(cym[v].len - cym[v].n) * (1.0f / 330.0f);
         f *= cym[v].g;
         xl += f * fm_sin_turns(0.25f - cym[v].a);

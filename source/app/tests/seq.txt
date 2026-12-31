@@ -37,7 +37,7 @@ expect ver_drum 1
 expect dr_next 1
 tap SEQ
 expect page 8
-expect dr_kick_on 1409
+expect dr_kick_on 1033
 # the pads: another length, step, pitch and scale; copied to C
 tap SEQ
 tapkey w4
@@ -93,11 +93,11 @@ tapkey w14
 tap SEQ
 tapkey b0
 tapkey w4
-expect dr_kick_on 1425
+expect dr_kick_on 1049
 tap SEQ
 tapkey w13
 tap SEQ
-expect dr_kick_on 1409
+expect dr_kick_on 1033
 tap PLAY
 tap SAVE
 wait 300

@@ -16,8 +16,8 @@ def load(path, secs=None, sr=SR):              # sr 0: at the rate it has
     peak = max(abs(v) for v in a) or 1
     return [int(v * 29000 / peak) for v in a]
 
-def encode(x):
-    out, pred, idx = bytearray((len(x) + 1) // 2), 0, 0
+def encode(x, idx=0):                          # idx: the step it starts from (a drum starts loud)
+    out, pred = bytearray((len(x) + 1) // 2), 0
     for i, v in enumerate(x):
         step = STEP[idx]; d = v - pred; code = 0
         if d < 0: code, d = 8, -d
@@ -29,19 +29,19 @@ def encode(x):
     return out
 
 # loops: name, file, length in sixteenths
-BREAKS = [("OLLIE", "loops/ollie_88.wav", 32), ("KICKFLIP", "loops/kickflip_94.wav", 16), ("MANUAL", "loops/manual_78.wav", 32),
-          ("BOARDSLIDE", "loops/boardslide_90.wav", 16), ("NOLLIE", "loops/nollie_84.wav", 32), ("GRIND", "loops/grind_96.wav", 16),
-          ("HEELFLIP", "loops/heelflip_86.wav", 32), ("FAKIE", "loops/fakie_72.wav", 32)]
-# one-shots on the black keys, left to right (11025 Hz, 2.85 s at most)
-SHOT_SR, SHOT_SECS = 11025, 2.85
-SHOTS = [("SCRATCH", "fx/scratch.wav"), ("CHIRP", "fx/chirp.wav"), ("NEEDLE", "fx/needle.wav"), ("REWIND", "fx/rewind.wav"), ("WHEELS", "fx/wheels.wav"),
-         ("POP", "fx/pop.wav"), ("SPRAY", "fx/spray.wav"), ("FUSE", "fx/fuse.wav"), ("BOOM", "fx/boom.wav"), ("SUB DROP", "fx/subdrop.wav"), ("CHIMES", "fx/chimes.wav")]
+BREAKS = [("OLLIE", "loops/ollie_88.wav", 16), ("KICKFLIP", "loops/kickflip_94.wav", 16), ("MANUAL", "loops/manual_78.wav", 16),
+          ("BOARDSLIDE", "loops/boardslide_90.wav", 16), ("NOLLIE", "loops/nollie_84.wav", 16), ("GRIND", "loops/grind_96.wav", 16),
+          ("HEELFLIP", "loops/heelflip_86.wav", 16), ("FAKIE", "loops/fakie_72.wav", 16)]
+# one-shots on the black keys, left to right (11025 Hz)
+SHOT_SR = 11025
+SHOTS = [("NORTH WIND", "fx/northwind.wav", 2), ("THE SUN", "fx/thesun.wav", 2), ("STRONGER", "fx/stronger.wav", 2), ("TRAVELER", "fx/traveler.wav", 2), ("WARM CLOAK", "fx/warmcloak.wav", 2),
+         ("SCRATCH", "fx/scratch.wav", .5), ("CHIRP", "fx/chirp.wav", .7), ("REWIND", "fx/rewind.wav", .9), ("WHEELS", "fx/wheels.wav", .9), ("POP", "fx/pop.wav", .6), ("BOOM", "fx/boom.wav", 1.2)]      # five voices, six effects; seconds at most
 
-def shot(path):
+def shot(path, secs):
     x = load(path, sr=SHOT_SR)
     loud = [i for i, v in enumerate(x) if abs(v) > 120]
-    x = x[loud[0]:loud[-1] + 1][:int(SHOT_SECS * SHOT_SR)]
-    n = min(len(x), int(0.02 * SHOT_SR))
+    x = x[loud[0]:loud[-1] + 1][:int(secs * SHOT_SR)]
+    n = min(len(x), int(0.08 * SHOT_SR))
     for i in range(n):                                  # fade the end
         x[len(x) - 1 - i] = x[len(x) - 1 - i] * i // n
     return x
@@ -59,27 +59,33 @@ out.append("#define NBREAKS %du\n#define BRK_MAX %du\n" % (len(BREAKS), max(lens
 out.append("static const struct { const char *name; const uint8_t *d; uint32_t len, steps, bpm; } BREAKS[NBREAKS] = {%s};\n"
            % ",".join('{"%s",smp_brk%d,%du,%du,%s}' % (n, i, lens[i], st, f[:-4].split("_")[1]) for i, (n, f, st) in enumerate(BREAKS)))
 lens = []
-for i, (name, f) in enumerate(SHOTS):
-    x = shot(ROOT / f); d = encode(x); total += len(d); lens.append(len(x))
+for i, (name, f, secs) in enumerate(SHOTS):
+    x = shot(ROOT / f, secs); d = encode(x); total += len(d); lens.append(len(x))
     out.append(table("smp_shot%d" % i, d))
 out.append("#define NSHOTS %du\n" % len(SHOTS))
 out.append("static const struct { const char *name; const uint8_t *d; uint32_t len; } SHOTS[NSHOTS] = {%s};\n"
-           % ",".join('{"%s",smp_shot%d,%du}' % (n, i, lens[i]) for i, (n, _) in enumerate(SHOTS)))
-# the cymbal on the FX page: the whole crash, mono 22050 Hz, its last 20 ms faded
-cym = load(ROOT / "fx/crash.wav")
+           % ",".join('{"%s",smp_shot%d,%du}' % (n, i, lens[i]) for i, (n, _, _) in enumerate(SHOTS)))
+# the cymbal on the FX page: the whole crash, mono 11025 Hz, its last 20 ms faded
+cym = load(ROOT / "fx/crash.wav", sr=11025)
 for i in range(441):
     cym[len(cym) - 1 - i] = cym[len(cym) - 1 - i] * i // 441
 d = encode(cym); total += len(d); out.append(table("smp_cymbal", d))
-out.append("#define CYMBAL_LEN %du\n" % len(cym))
-# the drums' samples (samples/drums): mono 22050 Hz WAVs, as they are
-import wave
+out.append("#define CYMBAL_LEN %du\n" % (2 * len(cym)))
+# the kits (samples/drums, written by sketch/gen_drums.py): a hit's level is in kits.json; k 11025 Hz, the rest 22050
+import json, wave
+AD_DRUM = 48
+KJ = json.loads((ROOT / "drums/kits.json").read_text()); hits = {}
 for f in sorted((ROOT / "drums").glob("*.wav")):
-    w = wave.open(str(f))
-    assert (w.getnchannels(), w.getsampwidth(), w.getframerate()) == (1, 2, SR), f
-    x = array.array("h", w.readframes(w.getnframes()))
-    n = len(x) // 2 * 2
-    out.append(table("dsm_" + f.stem, encode(x[:n])))
-    out.append("#define DSN_%s %du\n" % (f.stem, n)); total += n // 2
+    w = wave.open(str(f)); x = array.array("h", w.readframes(w.getnframes())); n = len(x) // 2 * 2
+    d = encode(x[:n], AD_DRUM); total += len(d)
+    out.append(table("dsm_" + f.stem, d)); hits[f.stem] = "{dsm_%s,%du,%%.3ff,%.1ff}" % (f.stem, n, w.getframerate() / SR)
+rows = []
+for i, k in enumerate(KJ["kits"]):
+    h = k["hit"]; one = lambda t, g=1: hits["%02d%s" % (i, t)] % (h[t] * g)
+    rows.append('{"%s",%d,%d,{%s},{%s}}' % (k["name"], k["swing"], k["late"], ",".join([one("k"), one("s"), one("g") if "g" in h else one("s", .4), one("d"), hits["hat"] % (h["d"] * .9), "{0}", one("u"), hits["ride"] % (h["d"] * 1.1)]), ",".join('"%s"' % q for q in k["pat"])))
+out.append("#define AD_DRUM %d\n#define NKIT %d\n/* a kit: how much it swings, how late its rim is (frames), its eight sounds and its own two bars */\n" % (AD_DRUM, len(rows)))
+out.append("typedef struct { const uint8_t *d; uint32_t n; float g, rate; } dhit_t;\nstatic const struct { const char *name; uint8_t swing; uint16_t late; dhit_t h[8]; const char *pat[8]; } DKIT[NKIT] = {%s};\n" % ",\n".join(rows))
+out.append("static const uint32_t KICKS[NBREAKS] = {%s};      /* where each break has its kicks */\nstatic const uint8_t BRKHIT[NBREAKS][3] = {%s};      /* and a kick, a rim and a ghost */\n" % (",".join("0x%08Xu" % b["kicks"] for b in KJ["breaks"]), ",".join("{%d,%d,%d}" % tuple(b["fill"]) for b in KJ["breaks"])))
 # the notes of PADS and BASS (samples/tones): SET_NOTE[_LOOP].wav, each at its own rate; st: its places a sample, for a hertz of the note
 TSETS = ["cloud", "warm", "aah", "wurli", "piano", "vibes", "strum", "bass"]
 zones = []; first = []

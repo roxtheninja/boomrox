@@ -46,7 +46,7 @@ turn SELECT 8
 tapkey b8
 expect dr_kick_on2 4353
 tapkey b9
-expect dr_kick_kit 0
+expect dr_kick_kit 1
 tapkey b9
 # playing, choosing a sound does not play it
 tap PLAY
@@ -69,7 +69,7 @@ wait 1900
 expect dr_pat 1
 # a new one, and back
 tapkey b0
-expect dr_kick_on 1409
+expect dr_kick_on 1033
 turn PRESET 3
 press SEL
 tap PLAY

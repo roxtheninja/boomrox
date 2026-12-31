@@ -26,7 +26,7 @@ reboot
 wait 8500
 expect page 9
 expect dr_next 3
-expect dr_kick_kit 0
+expect dr_kick_kit 1
 expect bass_line 8
 expect bass_n0 2
 expect bass_f0 1

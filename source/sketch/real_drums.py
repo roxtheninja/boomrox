@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
-"""BOOMROX: four kits over the same cloud: two bars alone, then six with the music. usage: real_drums.py LIBRARIES OUTDIR [1-4, 31-36]"""
+"""BOOMROX: four kits over the same cloud: two bars alone, then six with the music. usage: real_drums.py LIBRARIES OUTDIR [1-4, 31-39]"""
 from real_beats import *
 import real_beats as R
 t_ = lambda d: np.arange(int(d*SR))/SR
@@ -33,6 +33,18 @@ def rimkit(k):                            # six of the rim and the shaker: anoth
     if k == 5:                            # bossa: the rim walks, the shaker never stops
         s = hit(X(-1), .12, 24000, 12, 7500, .045, .035); d, u = sh(8000, .05)
         return {"k": (kick(52, .13, 2400, .10, .6), 1), "s": (s, .62), "d": (d, .26), "u": (u, .2)}, lambda b: [("k", 0, 1), ("k", 6, .6), ("k", 8, .95), ("k", 14, .6)]+[("s", q, v) for q, v in (((0, .8), (3, .9), (6, 1), (10, .9), (13, 1)) if b % 2 == 0 else ((2, .9), (5, 1), (8, .8), (12, 1), (15, .7)))]+[("d" if q % 4 in (0, 3) else "u", q, 1.1 if q % 4 == 0 else .7) for q in range(16)], .10, .006, lambda x: sat(x*.8+comp(x, .07, 8, .003, .1)*1.1, 1.6), 7500
+    if k >= 7:                            # a rim and nothing of the snare: the stick across a drum with its wires off, or across the tom
+        O = lambda st, v=9, m={"lofi": 1, "snaremic": .7}: hp(repitch(drum("snareoff_crossstick_vl%d" % v, m), st), 180)
+        M = lambda st, m={"lofi": 1, "snaremic": .4, "oh": .3}: repitch(drum("ltom_crossstick_vl9", m), st)
+    if k == 7:                            # dry: high wood, short, forward
+        s = hit(mix((O(2), 1), (thump(520, 430, .005, .018), .45)), .09, 26000, 12, 8500, .035, .02, 2.2); g = hit(O(2, 7), .2, 26000, 12, 5000, .02, .015); d, u = sh(8000, .045, .2)
+        return {"k": (kick(53, .12, 3000, .10, .8, 0, 2.6, "kick_snoff_vl4_rr1"), 1), "s": (s, .82), "g": (g, .3), "d": (d, .26), "u": (u, .19)}, lambda b: [("k", 0, 1), ("k", 7, .7), ("k", 10, .95), ("s", 4, 1), ("s", 12, 1), ("g", 15, .8)]+[("k", 3, .55), ("g", 9, .8)]*(b % 2)+[("d" if q % 4 == 0 else "u", q, 1 if q % 4 != 2 else .8) for q in range(0, 16, 2)]+[("u", 11, .6)], .22, .010, lambda x: np.clip(comp(x, .2, 7, .004, .07)*1.9, -.8, .8), 8000
+    if k == 8:                            # fat: the tom's rim, low, a hollow piece of wood, lazy
+        s = hit(mix((M(-3), 1), (O(-5), .7), (thump(310, 255, .008, .04), .6)), .10, 23000, 12, 5500, .07, .04, 2.2); g = hit(M(-3), .2, 23000, 12, 3200, .03, .02); d, u = sh(6500, .07)
+        return {"k": (kick(47, .19, 2400, .17), 1), "s": (s, .85), "g": (g, .3), "d": (d, .24), "u": (u, .17)}, lambda b: [("k", 0, 1), ("k", 2, .65), ("k", 10, .95), ("s", 4, 1), ("s", 12, 1), ("g", 7, .9)]+[("k", 11, .6), ("g", 14, .7), ("g", 15, 1)]*(b % 2)+[("d" if q % 4 == 0 else "u", q, 1 if q % 4 == 0 else .7) for q in range(16) if q % 4 != 1], .30, .018, lambda x: sat(x*.8+comp(x, .06, 10, .002, .10)*1.3, 1.8), 6500
+    if k == 9:                            # room: one click of wood, and a dark room behind it that dies slowly; the shaker sparse
+        s = hit(mix((O(-1), 1), (thump(400, 330, .006, .025), .4)), .10, 24000, 12, 7000, .045, .025, 2.); s = np.pad(s, (0, 20000)); s = mix((s, 1), (env(lp(hp(verb(s, .7, 3000, .012), 250), 3000), .12, .09), .30)); g = hit(O(-1, 7), .2, 24000, 12, 4500, .02, .015); d, u = sh(7000, .06)
+        return {"k": (kick(50, .16, 2800, .14, .7), 1), "s": (s, .85), "g": (g, .3), "d": (d, .25), "u": (u, .19)}, lambda b: [("k", 0, 1), ("k", 5 if b % 2 else 6, .7), ("k", 8 if b % 2 else 10, .95), ("s", 4, 1), ("s", 12, 1), ("g", 10 if b % 2 else 14, .8)]+[("d" if q % 8 == 2 else "u", q, 1) for q in (2, 6, 10, 14)]+[("u", 15, .6), ("u", 7, .5)], .26, .013, lambda x: sat(comp(x, .14, 7, .004, .10)*1.8, 1.7), 7000
     s = hit(mix((X(-2), .9), (hp(clap("Clap_rr2", -1), 450), .8), (thump(300, 215, .01, .04), .4)), .08, 26000, 12, 7500, .08, .03, 2.4); s = mix((s, 1), (gate(s, .35, 5000, .11), .35)); d, u = sh(8000, .05, .2)      # with a clap, and loud
     return {"k": (kick(48, .17, 3000, .14, .8, 0, 2.6, "kick_snoff_vl4_rr1"), 1), "s": (s, .85), "r": (hit(X(2), .2, 24000, 12, 7000, .03, .02), .32), "d": (d, .28), "u": (u, .2), "h": (hit(repitch(drum("hh_half_vl3_rr1", MIC), -2), .3, 24000, 12, 7000, .10, .04), .2)}, lambda b: [("k", 0, 1), ("k", 5, .7), ("k", 10, .95), ("s", 4, 1), ("s", 12, 1), ("r", 7, 1), ("r", 14, .8)]+[("k", 11, .65), ("h", 14, 1)]*(b % 2)+[("d" if q % 4 == 0 else "u", q, 1 if q % 4 != 1 else .6) for q in range(16) if q % 4 != 3], .26, .014, lambda x: np.clip(comp(x, .2, 8, .004, .09)*2.0, -.78, .78), 8000
 def make(k):
@@ -72,7 +84,7 @@ def kitmix(k):
     for b in range(BARS):
         for n, st, v in P(b): put(dr, H[n][0], at(b, st, swing, late if n == "s" else 0 if n == "k" else g.normal(0, .003)), H[n][1]*v*g.uniform(.95, 1.03))
     dr = lp(bus(dr), cut, 2); return rms(dr, -16.5)
-NAMES = {1: "1-apretada", 2: "2-disco-viejo", 3: "3-rim-y-shaker", 4: "4-caja-gorda", 31: "rim-1-seca", 32: "rim-2-perezosa", 33: "rim-3-honda", 34: "rim-4-polvo", 35: "rim-5-bossa", 36: "rim-6-con-palmas"}
+NAMES = {1: "1-apretada", 2: "2-disco-viejo", 3: "3-rim-y-shaker", 4: "4-caja-gorda", 31: "rim-1-seca", 32: "rim-2-perezosa", 33: "rim-3-honda", 34: "rim-4-polvo", 35: "rim-5-bossa", 36: "rim-6-con-palmas", 37: "rim-7-solo-rim-seco", 38: "rim-8-solo-rim-gordo", 39: "rim-9-solo-rim-con-sala"}
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     for k in ([int(sys.argv[3])] if len(sys.argv) > 3 else NAMES):

@@ -1,15 +1,12 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* The drums (ROXDRUM's, with two kits of BOOMROX's: DUST, soft and dull, and BOOM, hard): eight tracks, each of one kit or the other, on a step sequencer of two bars. Runs at 22050 Hz.
- * The kick and the tom are synthesised (a sine that falls), driven; the snare, clap, hats, percussion
- * and cymbals are short ADPCM recordings (samples/drums), so a voice costs little and always the same. */
+/* The drums (ROXDRUM's, with BOOMROX's kits): eight tracks, each of any of eight kits, on a step sequencer of two bars. Runs at 22050 Hz.
+ * All but the tom (a sine that falls) are short ADPCM recordings, pressed as their kit's tape does it (samples/drums, DKIT), so a voice costs little and always the same. */
 
 enum { DR_BD, DR_SD, DR_CP, DR_CH, DR_OH, DR_TM, DR_PC, DR_CY, NDR };
-enum { KIT_DUST, KIT_BOOM };
-static const char *const KITN[2] = {"DUST", "BOOM"};
 enum { DR_XROLL = NDR, DR_XCRASH, NDV };             /* two more voices, the build-ups' */
 #define DR_STEPS 32
 #define NDPAT 8
-static const char *const DRN[NDR] = {"KICK", "SNARE", "CLAP", "CL HAT", "OP HAT", "TOM", "PERC", "CYMB"};
+static const char *const DRN[NDR] = {"KICK", "RIM", "GHOST", "SHAKER", "HAT", "TOM", "SHAKE 2", "RIDE"};      /* the shaker's two ways, forth and back */
 
 typedef struct { uint32_t on, acc, r0, r1; uint8_t len, pad[3]; } dtrk_t;     /* a bit a sixteenth; r0, r1: how many more hits in it (0..3, a roll); its own length */
 typedef struct { uint8_t kit, lvl, tune, dec; } dset4_t;     /* as it is saved */
@@ -23,18 +20,10 @@ static volatile int32_t dr_skip[NDR] = {-1, -1, -1, -1, -1, -1, -1, -1};      /*
 static volatile uint8_t dr_fill;                         /* held: the pattern's last beat round and round, with a snare roll */
 static volatile uint8_t dr_seen[NDR];                    /* counts hits, for the lights */
 
-/* two bars, or one that goes round twice: x a hit, X an accent. In the order of the tracks */
-static const char *const DRPAT[NDPAT][NDR] = {
-    {0},                                                 /* 1 to 4: a song's (songs.h); these are the base's */
-    {   "X......xx.X.....X..x...x..X....x", "....X.......X...", "", "x.x.x.x.x.x.x.x.", "..............................x.", "", ".x.....x.x.....x", ""},              /* 2 HEAD NOD */
-    {   "X.x....x..X..x..", "....X..x.x..X..x", "....X.......X...", "xxxxxxxxxxxxxxxx", "......x.........", "", "...x......x.....", ""},                               /* 3 HARD */
-    {   "X.....x...X.....", "", "....X.......X..x", "x..xx..xx..xx.x.", "", "", "..x...x...x...x.", "X..............."},                                                 /* 4 RIM */
-    {   "X..x..x...x...x.X..x..x....x....", "....X.......X...", "", "x.xxx.xxx.xxx.xx", "......x.......x.", "", "...x......x.....", ""},                                /* 5 BOUNCE */
-    {   "X.........X.....X..x......X.....", "....X..x.x..X...", "", "x.x.x.xxx.x.x.x.", "......x.........", "", ".......x........", ""},                                 /* 6 SWING */
-    {   "X.....X...X.....X.....X...x..x..", "....X.......X...", "............x...", "x.x.x.x.x.x.x.x.", "", ".............x.x", "x..x..x...x.x...", "x...x...x...x..."},  /* 7 JAZZ */
-    {   "X.........x.....X...............", "........X.......", "", "x...x...x...x.x.", "", "..............x...............x.", ".....x..........", "x..............."},    /* 8 HALF */
-};
-static const char *const DPN[NDPAT] = {"1 MAIN", "2 HEAD NOD", "3 HARD", "4 RIM", "5 BOUNCE", "6 SWING", "7 JAZZ", "8 HALF"};
+/* the patterns that come with it: 1 to 4 are a song's (songs.h); before one is loaded, these kits' own bars */
+enum { K_CLOUD, K_DRY, K_LAZY, K_DEEP, K_DUST, K_BOSSA, K_CLAPS, K_FAT };
+static const uint8_t DPK[NDPAT] = {0xFF, K_LAZY, K_DRY, K_FAT, K_BOSSA, K_DUST, K_CLAPS, K_DEEP};
+static const char *const DPN[NDPAT] = {"1 MAIN", "2 LAZY", "3 DRY", "4 FAT", "5 BOSSA", "6 DUST", "7 CLAPS", "8 DEEP"};
 
 static int dr_roll(const dtrk_t *t, int k) { return (int)((t->r0 >> k & 1u) | (t->r1 >> k & 1u) << 1); }
 static void dr_roll_set(dtrk_t *t, int k, int r)
@@ -55,16 +44,13 @@ static void dr_regen(dtrk_t *p, int broken)
     const uint32_t k = KB[dr_rnd(4)], k2 = KB[dr_rnd(4)];
     q[DR_BD].on = broken ? k | k2 << 16 : 0x04010481u | (dr_rnd(2) ? 0x08000000u : 0x80000000u); q[DR_BD].acc = 1u | 1u << 16;
     if (!broken && dr_rnd(2)) q[DR_BD].on |= 1u << (dr_rnd(2) ? 22 : 13);
-    if (broken) { q[DR_SD].on = q[DR_SD].acc = 0x10101010u; for (int i = 0; i < 5; i++) q[DR_SD].on |= 1u << (7 + 2 * dr_rnd(13)); }     /* the ghosts */
-    else { q[DR_SD].on = q[DR_SD].acc = 0x10101010u; if (dr_rnd(2)) q[DR_SD].on |= 1u << (dr_rnd(2) ? 7 : 9) | 1u << (dr_rnd(2) ? 25 : 31); }
-    const uint32_t hat = dr_rnd(3);
-    q[DR_CH].on = hat == 0 ? 0xFFFFFFFFu : hat == 1 ? 0xBBBBBBBBu : 0x55555555u;
-    q[DR_CH].acc = broken ? 0x11111111u : 0x44444444u;
-    q[DR_OH].on = broken ? 1u << (6 + 8 * dr_rnd(2)) | 1u << 30 : 1u << 30;
-    q[DR_CH].on &= ~q[DR_OH].on;
-    if (dr_rnd(2)) dr_roll_set(&q[DR_CH], 15 + 16 * (int)dr_rnd(2), 1 + (int)dr_rnd(2));
-    q[DR_CH].on |= q[DR_CH].r0 | q[DR_CH].r1;
-    for (uint32_t i = 0, n = 2 + dr_rnd(4); i < n; i++) { uint32_t b = 1u << (1 + dr_rnd(15)); q[DR_PC].on |= b | b << 16; }
+    q[DR_SD].on = q[DR_SD].acc = broken && dr_rnd(2) ? 0x10481048u : 0x10101010u;                                 /* the rim: on two and four, or walking */
+    for (int i = broken ? 4 : 2; i--;) q[DR_CP].on |= 1u << (1 + 2 * dr_rnd(16));                                   /* the ghosts */
+    const uint32_t sh = dr_rnd(4);                                                                                /* the shaker: forth, back */
+    q[DR_CH].on = sh == 0 ? 0x11111111u : sh == 1 ? 0x55555555u : sh == 2 ? 0x04040404u : 0x99999999u;
+    q[DR_PC].on = sh == 0 ? 0x44444444u : sh == 1 ? 0xAAAAAAAAu : sh == 2 ? 0x40404040u : 0x66666666u;
+    q[DR_CH].acc = q[DR_CH].on & 0x15151515u; q[DR_PC].acc = sh == 2 ? q[DR_PC].on : 0u;
+    if (dr_rnd(3)) q[DR_OH].on = 1u << (dr_rnd(2) ? 14 : 30);
     if (dr_rnd(2)) { uint32_t b = 1u << (10 + dr_rnd(6)); q[DR_TM].on = b << 16 | (dr_rnd(2) ? b << 13 : 0u); }
     if (broken && dr_rnd(2)) q[DR_CY].on = 1u;
     for (int t = 0; t < NDR; t++) { q[t].acc &= q[t].on; p[t] = q[t]; }
@@ -83,15 +69,15 @@ static SMALL void dr_parse(dtrk_t *o, const char *s)      /* a character a sixte
 }
 static SMALL void drums_init(void)
 {
-    static const uint8_t KIT[NDR] = {KIT_BOOM, KIT_BOOM, KIT_DUST, KIT_DUST, KIT_DUST, KIT_DUST, KIT_DUST, KIT_DUST};
-    static const uint8_t LVL[NDR] = {80, 72, 68, 68, 64, 70, 56, 56};
-    for (int p = 0; p < NDPAT; p++)
-        for (int t = 0; t < NDR; t++) {
-            dr_parse(&dpat[p][t], DRPAT[p][t]);
-        }
-    for (int t = 0; t < NDR; t++) { dset[t].kit = KIT[t]; dset[t].lvl = LVL[t]; dset[t].tune = dset[t].dec = dset[t].flt = 50; }
+    for (int p = 0; p < NDPAT; p++) for (int t = 0; t < NDR; t++) dr_parse(&dpat[p][t], DPK[p] < NKIT ? DKIT[DPK[p]].pat[t] : 0);
+    for (int t = 0; t < NDR; t++) { dset[t].kit = K_CLOUD; dset[t].lvl = 75; dset[t].tune = dset[t].dec = dset[t].flt = 50; }
     dr_pat = dr_next = dr_mute = 0;
-    dr_vol = 75; dr_swing = 30;
+    dr_vol = 75; dr_swing = DKIT[K_CLOUD].swing;
+}
+static void dr_kit(int kit)                  /* all the tracks, and the way it swings */
+{
+    for (int t = 0; t < NDR; t++) dset[t].kit = (uint8_t)kit;
+    dr_swing = DKIT[kit].swing;
 }
 
 /* ---- voices ---- */
@@ -103,6 +89,7 @@ typedef struct {
     const uint8_t *d; uint32_t n;            /* the recording */
     adpcm_t ad; float s0, s1;
     float fk, z0, z1; int8_t fm;             /* the sound's filter: its coefficient, two poles, -1 low 1 high */
+    uint16_t wait;                           /* frames until it starts: the rim comes late */
     float o, res;                            /* what it sounded last; what is left of the hit before, going in two milliseconds */
 } dvoice_t;
 static dvoice_t dv[NDV];
@@ -111,41 +98,28 @@ static uint32_t dr_nz = 88172645u;           /* the build-ups' noise */
 
 static float dr_k(float tau) { return fm_expf(-1.0f / (tau * SR)); }                 /* a decay to 1/e in tau seconds */
 
-/* the recordings, DUST then BOOM: level, and the decay in seconds with the knob in the middle (0: as recorded, the knob shortens it) */
-static const struct { const uint8_t *d; uint32_t n; float g, tau; } DSM[2][NDR] = {
-    {{0}, {dsm_dust_snare, DSN_dust_snare, 0.90f, 0.0f}, {dsm_dust_rim, DSN_dust_rim, 0.75f, 0.0f}, {dsm_dust_hat, DSN_dust_hat, 0.60f, 0.022f},
-     {dsm_dust_hat, DSN_dust_hat, 0.60f, 0.12f}, {0}, {dsm_dust_shake, DSN_dust_shake, 0.70f, 0.0f}, {dsm_dust_ride, DSN_dust_ride, 0.60f, 0.30f}},
-    {{0}, {dsm_boom_snare, DSN_boom_snare, 0.95f, 0.0f}, {dsm_boom_clap, DSN_boom_clap, 0.85f, 0.0f}, {dsm_boom_closed, DSN_boom_closed, 0.65f, 0.0f},
-     {dsm_boom_open, DSN_boom_open, 0.70f, 0.16f}, {0}, {dsm_boom_conga, DSN_boom_conga, 0.80f, 0.0f}, {dsm_dust_brush, DSN_dust_brush, 0.80f, 0.0f}},
-};
-
 static void dr_trigger(int slot, int t, int accent)     /* the voice to use, and the track whose sound it has */
 {
     dvoice_t *v = &dv[slot];
-    const int kit = dset[t].kit & 1;
+    const int kit = dset[t].kit % NKIT;
     const float tu = fm_exp2f(((float)dset[t].tune + (float)edr[ED_TUNE] - 100.0f) / 50.0f + (slot == t ? (float)VS(V_DRUM).tr / 12.0f : 0.0f)), de = fm_exp2f(((float)dset[t].dec + (float)edr[ED_DEC] - 100.0f) / 25.0f);   /* an octave, two octaves of time either way */
     const float l = (float)dset[t].lvl * 0.01f;
     const float was = v->on ? v->o : 0.0f;
     *v = (dvoice_t){0}; v->res = was;
     v->g = l * l * 1.5f * (accent ? 1.0f : 0.62f);
     v->a = v->b = 1.0f;
-    if (t == DR_BD || t == DR_TM) {
-        static const struct { float hz, sweep, kb, tau, drive, click; } P[2][2] = {
-            {{47.0f, 2.00f, 0.0160f, 0.150f, 2.40f, 0.10f}, {54.0f, 2.60f, 0.0170f, 0.130f, 5.00f, 0.30f}},       /* the kicks: DUST round and soft, BOOM with a fist in it */
-            {{74.0f, 0.35f, 0.0500f, 0.160f, 0.50f, 0.03f}, {92.0f, 0.45f, 0.0450f, 0.150f, 1.20f, 0.10f}}};     /* the toms */
-        const int k = t == DR_TM;
-        v->inc = P[k][kit].hz * tu / SR; v->sweep = P[k][kit].sweep; v->kb = dr_k(P[k][kit].kb);
-        v->ka = dr_k(P[k][kit].tau * de); v->drive = P[k][kit].drive; v->c = P[k][kit].click;
-        if (k) v->g *= 0.85f;
+    if (t == DR_TM) {
+        v->inc = 78.0f * tu / SR; v->sweep = 0.40f; v->kb = dr_k(0.048f); v->ka = dr_k(0.155f * de); v->drive = 0.8f; v->c = 0.05f; v->g *= 0.6f;
         v->sweep *= (float)edr[ED_PUNCH] * 0.02f; v->c *= (float)edr[ED_PUNCH] * 0.02f;
     } else {
-        v->smp = 1; v->d = DSM[kit][t].d; v->n = DSM[kit][t].n; v->inc = tu; v->ph = 1.0f;
-        v->g *= DSM[kit][t].g;
-        const float len = (float)v->n / SR;
-        v->ka = DSM[kit][t].tau > 0.0f ? dr_k(DSM[kit][t].tau * de) : dset[t].dec + edr[ED_DEC] < 100 ? dr_k(len * 0.7f * de) : 1.0f;
-        if (slot == DR_CH && dv[DR_OH].on) dv[DR_OH].ka = dr_k(0.004f);         /* the closed one chokes the open one */
+        const dhit_t *h = &DKIT[kit].h[t];
+        v->smp = 1; v->d = h->d; v->n = h->n; v->inc = tu * h->rate; v->ph = 1.0f; v->ad.idx = AD_DRUM;
+        v->g *= h->g;
+        const float len = (float)v->n / (SR * h->rate);
+        v->ka = dset[t].dec + edr[ED_DEC] < 100 ? dr_k(len * 0.5f * de) : 1.0f;      /* as recorded; the knob shortens it */
+        if (slot == DR_CH && dv[DR_OH].on) dv[DR_OH].ka = dr_k(0.004f);         /* the shaker chokes the hat */
     }
-    if (t == DR_SD || t == DR_CP) v->g *= 0.7f + 0.006f * (float)edr[ED_PUNCH];
+    if (t == DR_BD || t == DR_SD || t == DR_CP) v->g *= 0.7f + 0.006f * (float)edr[ED_PUNCH];
     v->up = edr[ED_ATT] ? 0.0f : 1.0f;       /* ATTACK: 1 to 200 ms */
     v->ku = edr[ED_ATT] ? 1.0f - fm_expf(-1.0f / (SR * 0.001f * fm_exp2f((float)edr[ED_ATT] * 0.076f))) : 0.0f;
     const int f = dset[t].flt;
@@ -158,6 +132,7 @@ static float dr_voice(int slot)
 {
     dvoice_t *v = &dv[slot];
     float x;
+    if (v->wait) { v->wait--; v->res = flush(v->res * 0.975f); return v->o = v->res; }
     if (v->smp) {
         v->ph += v->inc * mod_wob[MB_DRUM];
         while (v->ph >= 1.0f) {
@@ -211,6 +186,7 @@ static void drums_frame(float spb, float *kick, float *l, float *r)
                 else if (p[t].on >> k & 1u) {
                     const int r = dr_roll(&p[t], k);
                     dr_trigger(t, t, acc);
+                    if (t == DR_SD) dv[t].wait = DKIT[dset[t].kit % NKIT].late;
                     if (r) { rolls = 1; roll[t].left = (uint8_t)r; roll[t].acc = (uint8_t)acc; roll[t].gap = roll[t].in = (int32_t)(spb * (float)rt / (float)(r + 1)); }
                 }
             }

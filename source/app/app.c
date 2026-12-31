@@ -337,7 +337,7 @@ static void drums_load(int n)                /* what dsv holds, n bytes of it; n
     for (int i = 0; i < NDPAT; i++) for (int t = 0; t < NDR; t++) if (dpat[i][t].len < 1 || dpat[i][t].len > DR_STEPS) dpat[i][t].len = DR_STEPS;
 #define LIM(x) ((uint8_t)((x) > 100u ? 100u : (x)))
     for (int t = 0; t < NDR; t++) {
-        dset[t].kit = dsv.set[t].kit & 1u; dset[t].lvl = LIM(dsv.set[t].lvl);
+        dset[t].kit = dsv.set[t].kit % NKIT; dset[t].lvl = LIM(dsv.set[t].lvl);
         dset[t].tune = LIM(dsv.set[t].tune); dset[t].dec = LIM(dsv.set[t].dec); dset[t].flt = LIM(dsv.dfl[t]);
     }
     dr_pat = dr_next = dsv.p % NDPAT; dr_mute = dsv.mute; dr_vol = LIM(dsv.vol);
@@ -678,7 +678,7 @@ static void drum_keys(uint32_t keys, uint32_t down, int sel)
             app_say(DRN[k], dr_mute >> k & 1u ? "MUTE" : "ON");
         } else if (k < NDR) {                /* a sound: chosen, and heard while stopped; playing, it only gets the steps, unless REC is on: then it plays and is written */
             dru.trk = (uint8_t)k;
-            app_say(DRN[k], KITN[dset[k].kit & 1]);
+            app_say(DRN[k], DKIT[dset[k].kit % NKIT].name);
             if (!st.playing || st.rec) dr_hit[k] = 1;
             if (st.rec && st.playing) dr_write(k, 0);
         } else if (k == 8) {                 /* this bar onto the other one, all the tracks */
@@ -687,13 +687,13 @@ static void drum_keys(uint32_t keys, uint32_t down, int sel)
                 for (int i = 0; i < 4; i++) { uint32_t v = *w[i] >> (16 * dru.bar) & 0xFFFFu; *w[i] = v | v << 16; }
             }
             app_say("BAR COPIED", "");
-        } else if (k == 9 && sel) {          /* all of them */
-            uint8_t kit = !dset[dru.trk].kit;
-            for (int t = 0; t < NDR; t++) dset[t].kit = kit;
-            app_say(kit ? "ALL BOOM" : "ALL DUST", "");
-        } else if (k == 9) {                 /* the sound: DUST or BOOM */
-            dset[dru.trk].kit ^= 1u;
-            app_say(DRN[dru.trk], KITN[dset[dru.trk].kit & 1]);
+        } else if (k == 9 && sel) {          /* the next kit's sound, for this track alone */
+            dset[dru.trk].kit = (uint8_t)((dset[dru.trk].kit + 1u) % NKIT);
+            app_say(DRN[dru.trk], DKIT[dset[dru.trk].kit].name);
+            if (!st.playing) dr_hit[dru.trk] = 2;
+        } else if (k == 9) {                 /* the next kit, whole */
+            dr_kit((dset[dru.trk].kit + 1) % NKIT);
+            app_say("KIT", DKIT[dset[0].kit].name);
             if (!st.playing) dr_hit[dru.trk] = 2;
         } else app_say("FILL", "");     /* held: input() */
     }

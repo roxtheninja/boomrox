@@ -261,7 +261,7 @@ static SMALL void draw_drums(int32_t o)
         const int32_t cx = 15 + t * 30;
         const int me = t == dru.trk, off = dr_mute >> t & 1u;
         if (me) { gr(cx - 14, 0, 28, 41, SUN(7, 51, 5), SUN(31, 154, 15)); box(cx - 14, 40, 28, 2, ICE); }
-        drum_shape(t, cx, 21, dset[t].kit, off, off ? 0u : (uint32_t)lk.flash[t] >> 3, me);
+        drum_shape(t, cx, 21, dset[t].kit & 1, off, off ? 0u : (uint32_t)lk.flash[t] >> 3, me);
     }
     box(0, 41, 240, 1, LINE);
     for (int t = 0; t < NDR; t++) {
@@ -800,7 +800,7 @@ static SMALL void draw_drum_strip(void)            /* the sound in hand, the pat
     const int k = dru.trk;
     char t[24];
     ps_text(6, 3, &FONT_S, DRN[k], INK);
-    ps_text(12 + ps_w(&FONT_S, DRN[k]), 3, &FONT_S, KITN[dset[k].kit & 1], HI);
+    ps_text(12 + ps_w(&FONT_S, DRN[k]), 3, &FONT_S, DKIT[dset[k].kit % NKIT].name, HI);
     for (int i = 0; i < NVER; i++) { const char q[2] = {(char)('A' + i), 0}; const int on = ver_next[V_DRUM] == i; if (on) chip(128 + i * 13, 3, 12, 11, HI); center(128 + i * 13, 3, 13, &FONT_XS, q, on ? C_BLACK : TFAINT); }
     for (int i = 0; i < 2; i++) box(196 + i * 19, 6, 17, 5, i == dru.bar ? ICE : DIM0);
     t[0] = 0; cat(t, "SWING "); num(t + 6, dr_swing);

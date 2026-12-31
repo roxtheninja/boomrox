@@ -30,7 +30,7 @@ key w4 up
 expect alt 0
 # playing: on the grid, then the break goes on from there, and back in place at the bar
 tap PLAY
-wait 1520
+wait 1440
 tapkey w10
 wait 60
 expect brk_key 10
