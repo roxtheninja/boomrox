@@ -252,7 +252,7 @@ static int32_t big_text(int32_t x, int32_t y, const char *s, int xs, uint16_t c)
                 static const uint8_t K[4][4] = {{9, 3, 3, 1}, {3, 9, 1, 3}, {3, 1, 9, 3}, {1, 3, 3, 9}};
                 for (int k = 0; k < 4; k++) {
                     const uint32_t a = p * K[k][0] + q * K[k][1] + r * K[k][2] + t * K[k][3];      /* 0..48 */
-                    if (a > 12u) lay(x + 2 * (g->l + i) + 1 + (k & 1), y + 2 * j + 1 + (k >> 1), c, a > 36u ? 32u : (a - 12u) * 32u / 24u);
+                    if (a > 20u) lay(x + 2 * (g->l + i) + 1 + (k & 1), y + 2 * j + 1 + (k >> 1), c, a > 40u ? 32u : (a - 20u) * 32u / 20u);
                 }
             }
         x += 2 * g->adv;

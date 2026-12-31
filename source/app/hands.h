@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* ROXTECH: LOOPS and SYNTH under the fingers. What is played is what REC keeps, with its length; there is nothing to program.
+/* BOOMROX: LOOPS and SYNTH under the fingers. What is played is what REC keeps, with its length; there is nothing to program.
  *   LOOPS  white: the slices (held, they loop; K1-K4 are that key's). black 1-10: rolls, reverse, glitch ... while held. 11: erase
  *   SYNTH  white: a chord each, or your own chord, a note a finger. black 1-8: the chord's colour. 9: chords / notes. 10: hold. 11: clear, and back.
  *          REC waits for the first chord; REC again closes the loop, 1 to 16 bars. SEL + PLAY makes a sequence up, SEL + ARP brings the ones before
@@ -398,7 +398,7 @@ static SMALL void bass_keys(uint32_t keys, uint32_t down)      /* the white keys
     if (down >> BK[8] & 1u) {
         const uint32_t l = bass_pend[0] % NBASSX;
         if (l < NBASSL) app_say("ONLY IN MY LINES", "");
-        else { bl_fix_set(l, !bl_fix(l)); app_say(bl_fix(l) ? "STAYS IN THE KEY" : "FOLLOWS SYNTH", ""); }
+        else { bl_fix_set(l, !bl_fix(l)); app_say(bl_fix(l) ? "STAYS IN THE KEY" : "FOLLOWS PADS", ""); }
     }
     if (down >> BK[9] & 1u) { ui.hold ^= 1u; if (!ui.hold && !no) bs_hand = BU_NONE; app_say(ui.hold ? "HOLD ON" : "HOLD OFF", ""); }
     if (down >> BK[10] & 1u) pt_clear(E_BASS);

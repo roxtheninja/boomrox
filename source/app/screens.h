@@ -301,7 +301,7 @@ static SMALL void draw_eng(int32_t o)
     (void)nm; (void)wait;
     ps_text(8, 3, &FONT_S, "STEPS", INK);
     if (e == E_BREAK) cat(t, btk.only ? "SLICES ONLY" : "LOOP + SLICES");
-    else { const uint32_t l = bass_pend[0] % NBASSX; cat(t, l >= NBASSL && bl_fix(l) ? "KEEPS THE KEY" : "FOLLOWS SYNTH"); }
+    else { const uint32_t l = bass_pend[0] % NBASSX; cat(t, l >= NBASSL && bl_fix(l) ? "KEEPS THE KEY" : "FOLLOWS PADS"); }
     ps_text(56, 4, &FONT_XS, t, HI);
     t[0] = (char)('A' + ver_next[e]); t[1] = 0; cat(t, e != E_BREAK && !bs_seq ? " OFF  " : "  ");
     cat(t, "BAR "); num(v, dru.bar + 1); cat(t, v); cat(t, "  LEN "); num(v, n); cat(t, v);
@@ -436,8 +436,8 @@ static SMALL void draw_piano(int e)
             if (!bk) w++;
             if (bk != black) continue;
             if (!bk) {
-                if (g > 4u) gr(x, 14, 7, 26, mixc(SUN(39, 133, 25), HI, g), mixc(SUN(87, 200, 53), C_WHITE, g));
-                else { box(x, 14, 7, 26, SUN(60, 167, 37)); box(x, 36, 7, 4, SUN(96, 212, 58)); }
+                if (g > 4u) gr(x, 14, 7, 26, mixc(RAW(150, 104, 136), HI, g), mixc(RAW(236, 206, 196), C_WHITE, g));
+                else { box(x, 14, 7, 26, RAW(206, 166, 172)); box(x, 36, 7, 4, RAW(240, 214, 200)); }
             } else {
                 box(x - 3, 14, 5, 17, C_BLACK);
                 box(x - 2, 14, 3, 15, mixc(SUN(8, 36, 6), ICE, g));
@@ -861,7 +861,7 @@ static SMALL void draw_foot(int32_t o)
         hint(6, 16, sel ? "SEL: LFO KNOBS    KEYS: PLAY IT" : "SEL: ENV KNOBS    KEYS: PLAY IT");
     }
     if (IS_HOME(ui.page))                    /* where HOME goes */
-        ps_right(234, 22, &FONT_XS, ui.page == PG_LIVE ? "HOME: DRUMS" : ui.page == PG_DRUM ? "HOME: LOOPS" : ui.page == PG_BREAK ? "HOME: SYNTH" : ui.page == PG_PAD ? "HOME: BASS" : "HOME: LIVE", TFAINT);
+        ps_right(234, 22, &FONT_XS, ui.page == PG_LIVE ? "HOME: DRUMS" : ui.page == PG_DRUM ? "HOME: LOOPS" : ui.page == PG_BREAK ? "HOME: PADS" : ui.page == PG_PAD ? "HOME: BASS" : "HOME: LIVE", TFAINT);
     const int drm = ui.page == PG_DRUM, all = drm && sel, figure = ui.page != PG_SEQ && ui.page != PG_MIDI && !(e == E_BREAK && br_key >= 0);
     const char *KN[4];
     int32_t v[4];

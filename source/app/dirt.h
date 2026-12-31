@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* ROXTECH's DIRT: how SYNTH and BASS meet their saturation. What comes in is first brought to one level: a gain that sees sixteen samples ahead, so
+/* DIRT: how SYNTH and BASS meet their saturation. What comes in is first brought to one level: a gain that sees sixteen samples ahead, so
  * a chord of five or a filter that rings never runs into the ceiling. Then the curve, and how far into it is the knob's: 0 is clean, 100 is all of it.
  * The peaks come out the same height whatever the knob says. */
 enum { DT_SYNTH, DT_BASS, NDT };

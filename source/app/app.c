@@ -988,7 +988,7 @@ static void seq_keys(uint32_t down)          /* white: a row of A B C D an engin
         else { VS(e).tr = 0; VS(e).rate = 0; app_say(EN[e], "RESET"); }
     }
 }
-static const char *const MSN[NMS] = {"CLOCK", "PLAY/STOP", "OFFSET", "NOTES", "LOOPS", "SYNTH", "BASS", "DRUMS"};
+static const char *const MSN[NMS] = {"CLOCK", "PLAY/STOP", "OFFSET", "NOTES", "LOOPS", "PADS", "BASS", "DRUMS"};
 static void midi_knobs(int alt, int32_t d1, int32_t d2, int32_t d3, int32_t d4)
 {
     const int32_t d[4] = {d1, d2, d3, d4};
@@ -1247,7 +1247,7 @@ static SMALL void input_run(void)
     } else if (oct) {
         st.oct = (int8_t)clamp(st.oct + oct, -1, 1);
         cur_chord = -1;                                  /* what is sounding moves too */
-        app_say("SYNTH OCTAVE", st.oct > 0 ? "+1" : st.oct < 0 ? "-1" : "0");
+        app_say("PADS OCTAVE", st.oct > 0 ? "+1" : st.oct < 0 ? "-1" : "0");
     }
     if (down & 1u << B_REC) {                /* REC: the loop on / off. SEL + REC: on an engine its steps go, elsewhere the loop's length, 2 / 4 / 8 / 16 bars */
         if (sel && (eng >= 0 || ui.page == PG_SEQ)) {
