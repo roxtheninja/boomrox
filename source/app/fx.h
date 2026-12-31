@@ -19,7 +19,7 @@ static const uint8_t FXK[NFK] = {FX_LOWPASS, FX_HIPASS, FX_SWEEP, FX_PHASER, FX_
 enum { AM_CHORUS, AM_REVERB, AM_DELAY, AM_DRIVE, NAM };
 
 static volatile uint32_t fx_mask[NT];
-static volatile uint8_t fx_am[NT][NAM] = {{0, 50, 0, 0}, {0, 50, 0, 0}, {0, 0, 0, 0}, {0, 50, 0, 0}, {0, 8, 0, 0}, {0, 0, 0, 0}};   /* reverb 50 = the normal send */
+static volatile uint8_t fx_am[NT][NAM] = {{0, 50, 0, 0}, {0, 50, 0, 0}, {0, 0, 0, 0}, {0, 100, 30, 0}, {0, 10, 0, 0}, {0, 0, 0, 0}};   /* reverb 50 = the normal send */
 static float fxg[NT][NFX];                  /* each effect fades in and out (no clicks) */
 static float fx_rv[NT] = {1.0f, 1.0f, 0.0f, 1.0f}, fx_dl[NT], fx_dr[NT];
 static float fx_act[NT];                         /* what fx_process needs to know to stand aside */

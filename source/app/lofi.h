@@ -30,7 +30,7 @@ static void lofi_run(float *l, float *r)
             dipd = (dipt - dip) * (0.06f / 32.0f);
             inc = 1.0f - 0.78f * v[LO_CRUSH]; if (v[LO_CRUSH] == 0.0f) inc = 1.0f;
             q = fm_exp2f(12.0f - 6.5f * v[LO_CRUSH]); iq = 1.0f / q;
-            const float a = 6.2831853f * 9500.0f * fm_exp2f(-3.2f * v[LO_DULL] - 1.6f * v[LO_AGE] * (1.0f - dip)) / SR;
+            const float a = 6.2831853f * 20000.0f * fm_exp2f(-4.3f * v[LO_DULL] - 1.6f * v[LO_AGE] * (1.0f - dip)) / SR;
             fk = a / (1.0f + a);
         } else { d = 0.0f; dd = 0.0f; hc = 0.0f; }
     }

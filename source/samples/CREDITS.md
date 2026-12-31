@@ -1,19 +1,18 @@
 # Sample origins
 
-Every sound here was made for ROXTECH with `sketch/gen_sounds.py`, from three open sources. No recording, sample pack or other firmware's sample is in it.
+Every sound here was made for BOOMROX by the scripts in `sketch/`, from recordings published under open licences or from nothing. No record, sample pack, video or other firmware's
+sample is in it. All of them were cut, retuned, pressed and turned into 16-bit files at a low rate.
 
-| Files | Made from | Licence |
-| --- | --- | --- |
-| `loops/` (cobalt, cesium, radon, thorium, polonium, plutonium) | patterns written for ROXTECH, played with Plaits, Bigorna and X0X sounds | MIT; GPL-3.0-only |
-| `fx/` (the eleven effects and the crash) | Plaits, Bigorna and noise from the script itself | MIT; GPL-3.0-only |
-| `drums/` (RUST and IRON) | X0X's 909 and 808, and Bigorna's metal, driven and cut | GPL-3.0-only |
-
-The files themselves are published with ROXTECH under GPL-3.0-only.
-
-- **Plaits**: Copyright 2016 Emilie Gillet (emilie.o.gillet@gmail.com), MIT licence, below.
-- **Bigorna**: Nuno Zimas, GPL-3.0-only. Its recipes were run on a computer ; none of its code is in the firmware.
-- **X0X** (https://github.com/charlesvestal/fm1-x0x), GPL-3.0-only: ports of 8W8 and 9W9 (athousanddetails, Gustavo Lima; GPL-3.0; the 909's hats and ride from
-  ER-99, Matthew Cieplak, GPL-3.0). `sketch/x0x/` holds the renders ROXTECH's kits start from.
+| Files | Made from | By | Licence |
+| --- | --- | --- | --- |
+| `drums/`, `loops/` (`gen_drums.py`) | Virtuosity Drums: kick, cross-stick on the snare and on the tom, snare (DUST), shaker, hats, ride | Versilian Studios and contributors | CC0 1.0 |
+| `drums/`, `loops/`: the claps | Versilian Community Sample Library (VCSL) | Versilian Studios | CC0 1.0 |
+| `tones/wurli_*` (`gen_tones.py`) | Greg Sullivan E-Pianos: Wurlitzer EP200 | **Greg Sullivan** (http://www.sullivang.net/), mapped by kinwie | **CC BY 3.0** (https://creativecommons.org/licenses/by/3.0/); changed: cut, retuned, filtered |
+| `tones/cloud_*`, `warm_*`, `aah_*` | pads built by the script, from the sources of this table | BOOMROX | as their sources |
+| `tones/piano_*`, `vibes_*`, `strum_*` | VCSL: Knight upright piano, vibraphone, Strumstick | Versilian Studios | CC0 1.0 |
+| `tones/bass_*` | Meatbass, a double bass played with the fingers | Karoryfer Samples | CC0 1.0 |
+| `fx/northwind`, `thesun`, `stronger`, `traveler`, `warmcloak` (`gen_voices.py`) | voice-zero: Alana Jordan and Alan Davis Drake reading "The North Wind and the Sun" for LibriVox | the readers; collected by Owen T. Yme | public domain, CC0 1.0 |
+| the other `fx/` (`gen_sounds.py`) | sines and noise | BOOMROX | GPL-3.0-only |
 
 ## Ideas
 
@@ -25,17 +24,6 @@ The files themselves are published with ROXTECH under GPL-3.0-only.
 
 ## Lettering
 
-`app/letters.h`, `app/loader/ldr_screen.c`, the emulator's page and the manual: Chakra Petch, Copyright 2018 The Chakra Petch Project Authors
-(https://github.com/m4rc1e/Chakra-Petch.git), SIL Open Font License 1.1 (https://openfontlicense.org), made a little narrower by `sketch/narrow.py` and drawn by `sketch/gen_letters.py`.
-
-## The MIT licence of Plaits
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without
-restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom
-the Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE
-AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
-ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+`app/letters.h`, `app/loader/ldr_screen.c`, the emulator's page and the manual: Fredoka, Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One), and Bangers,
+Copyright 2010 The Bangers Project Authors (https://github.com/googlefonts/bangers), both SIL Open Font License 1.1 (https://openfontlicense.org), made a little narrower by
+`sketch/narrow.py` and drawn by `sketch/gen_letters.py`.

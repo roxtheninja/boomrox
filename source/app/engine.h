@@ -364,20 +364,20 @@ static void chord_on(int32_t key, uint8_t pad, int layer, int keep, uint32_t dic
     int32_t deg = key & 255, type = (key >> 8) & 31, acc = ch_acc(key);
     /* the fingers' own chord is as they play it. The others, the voicing: each tone goes to the octave nearest the last chord's middle, so the chords move by the smallest steps and
      * the notes stay in one window; a ninth or eleventh keeps off its neighbours by sitting an octave up */
-    static float vcs[NLAY] = {50.0f, 50.0f};
+    static float vcs[NLAY] = {59.0f, 59.0f};
     float vc = vcs[layer];
     int32_t vnote[6], np = cn, lo = (int32_t)vc - 6, sum = 0;
     for (int n = 0; n < np; n++) {
         int32_t pc = scale_note(deg) + acc + civ[n];
         if (fr || type == CH_NOTE) { vnote[n] = pc; sum += pc; continue; }
         int32_t note = lo + (((pc - lo) % 12) + 12) % 12;
-        if (note < 41) note += 12;
+        if (note < 51) note += 12;
         for (int m = 0; m < n && CHTYPE[type].iv[n] >= 12; m++)      /* an extension: once up, away from the tone it would rub on */
             if (note - vnote[m] < 3 && vnote[m] - note < 3) { note += 12; break; }
         vnote[n] = note;
         sum += note;
     }
-    if (!fr && type != CH_NOTE) vcs[layer] = vc = fm_clampf((float)sum / (float)np, 46.0f, 55.0f);
+    if (!fr && type != CH_NOTE) vcs[layer] = vc = fm_clampf((float)sum / (float)np, 57.0f, 63.0f);
     for (int n = 0; n < np; n++) {
         int32_t note = vnote[n];
         if (has >> n & 1u) continue;
@@ -1080,13 +1080,13 @@ static void engine_frame(float *outl, float *outr)
         lfo_pos = FRAC(lfo_pos + (period > 0.0f ? 1.0f / (period * spb) : hz / SR));
     float lfo = fm_sin_turns(lfo_pos);
     vib_mul = 1.0f + vib * lfo + ly_wow;
-    float pl = 0.0f, pr = 0.0f;
+    float pl = 0.0f, pr = 0.0f, topl = 0.0f, topr = 0.0f;      /* the pads, and what plays over them */
     {
         static uint32_t vt;
         if (!(vt++ & (MT_CTL - 1u)) || v_new) { if (v_new) vt = 1; v_new = 0; v_list(spb); }
-        float two[2];
+        float two[4];
         PLAT_FAR(v_sum)(two);
-        pl = two[0]; pr = two[1];
+        pl = two[0]; pr = two[1]; topl = two[2]; topr = two[3];
     }
     for (int c = 0; c < 2; c++) vres[c] = flush(vres[c] * 0.98f);
     pl += vres[0]; pr += vres[1];
@@ -1117,9 +1117,15 @@ static void engine_frame(float *outl, float *outr)
     if (!(duck_env >= 0.0f && duck_env < 99.0f)) { duck_env = 0.0f; pad_heal++; }
     duck_env += (ab - duck_env) * (ab > duck_env ? 0.01f : 0.0008f);
     float duck = 1.0f - fm_clampf(fm_clampf(duck_env, 0.0f, 0.45f) * pump, 0.0f, 0.9f);
-    float g = sm_v[SM_PAD] * 0.0011f * 1.585f * duck;       /* +4 dB: the pads sit low, under the break */
+    float g = sm_v[SM_PAD] * 0.0028f * duck;                 /* the pads lead: 3 dB over the drums when both are up */
     pl = tl * g * (1.0f - trem * (0.5f + 0.5f * lfo));       /* both sides breathe together */
     pr = tr * g * (1.0f - trem * (0.5f + 0.5f * lfo));
+    {                                        /* over the pad: duller, and with an echo of its own */
+        static float zl, zr;
+        zl = flush(zl + (topl * g - zl) * 0.45f); zr = flush(zr + (topr * g - zr) * 0.45f);
+        topl = zl * lv_g[LM_PAD]; topr = zr * lv_g[LM_PAD];
+        pl += zl; pr += zr;
+    }
     pl *= lv_g[LM_PAD]; pr *= lv_g[LM_PAD];
     { const float a = fm_fabsf(pl) + fm_fabsf(pr); pad_lvl = flush(pad_lvl + (a - pad_lvl) * (a > pad_lvl ? 0.004f : 0.0004f)); }
     float sl = shots_frame() * 0.008f * sm_v[SM_SHOT] * lv_g[LM_FX], sr = sl;    /* their own channel on FX and EDIT, never ducked */
@@ -1174,7 +1180,7 @@ static void engine_frame(float *outl, float *outr)
     float in = 0.0f;
     for (int i = 0; i < NT; i++) in += 0.5f * (*sd[i][0] + *sd[i][1]) * fx_dl[i];
     if (lv_echo) in += (float)lv_echo * 0.0035f * (bl + br + pl + pr + dhl + dhr) * lv_cg;      /* the whole but the lows */
-    in += lyr[4];
+    in += lyr[4] + (topl + topr) * 0.32f;
     ein = 0.5f * ein + 0.5f * (in + e * 0.5f);              /* so that nothing above 5 kHz folds back */
     if (ei & 1u) echo[ep & 8191u] = TO16(ein);
     ei++;

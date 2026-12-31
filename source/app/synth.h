@@ -14,35 +14,35 @@ typedef struct {
     float ring, sus;                         /* the first bender heard by itself; what stays while the key is down */
     uint8_t div, oct;                        /* struck again, so many a sixteenth (0: once); hits in a hundred an octave up */
     float wide, att, rel, tone, vib, trem, hz, gain;
-    uint8_t set;                           /* a recorded one: its set, and one more; 0: made here */
+    uint8_t set;                             /* a recorded one: its set, and one more; 0: made here */
+    uint8_t top;                             /* what plays over it, in time: TP_ */
 } preset_t;
 #define ATT 0.004f
 #define REL 0.0006f
 #define DAMP 0.0005f                              /* nothing stays, but the key's end is the sound's too */
+enum { TP_STRUM = 1, TP_EP = 2, TP_PIANO = 4, TP_VIBES = 8 };
 static const preset_t PRE[] = {
     /* name          r1     r2     i1    i2    di     da    ring   sus   div oct wide  att     rel     tone   vib     trem   Hz     gain */
-    {"CLOUD",       1.00f, 2.00f, 0.00f,0.00f, 1.50f, 3.00f, 0.00f, 0.9f, 0, 0, 0.9f, 0.00030f,0.00010f,0.80f,0.003f, 0.08f, 0.21f, 1.60f, 1 + TS_CLOUD},
-    {"WAVY PAD",    1.00f, 2.00f, 0.00f,0.00f, 1.80f, 3.00f, 0.00f, 0.9f, 0, 0, 1.0f, 0.00022f,0.00008f,0.62f,0.010f, 0.24f, 0.33f, 1.60f, 1 + TS_CLOUD},
-    {"WARM TAPE",   1.00f, 2.00f, 0.00f,0.00f, 1.60f, 3.00f, 0.00f, 0.9f, 0, 0, 0.9f, 0.00035f,0.00012f,0.80f,0.006f, 0.05f, 0.45f, 1.60f, 1 + TS_WARM},
-    {"SUNSET",     1.003f,4.009f, 1.60f,0.35f, 2.40f, 1.80f, 0.00f, 0.8f, 0, 0, 1.0f, 0.00016f,0.00007f,0.80f,0.003f, 0.10f, 0.17f, 1.24f, 0},
-    {"HAZE",       0.501f,3.004f, 0.90f,0.60f, 2.00f, 2.00f, 0.00f, 0.7f, 0, 0, 1.0f, 0.00014f,0.00005f,0.50f,0.004f, 0.22f, 0.12f, 1.40f, 0},
-    {"STRINGS",    1.002f,2.996f, 1.90f,0.45f, 1.20f, 1.20f, 0.00f, 0.8f, 0, 0, 1.0f, 0.00040f,0.00016f,0.70f,0.006f, 0.08f, 0.90f, 1.24f, 0},
-    {"CHOIR",       1.00f, 2.00f, 0.00f,0.00f, 1.50f, 3.00f, 0.00f, 0.9f, 0, 0, 0.9f, 0.00025f,0.00012f,0.75f,0.004f, 0.06f, 0.30f, 1.60f, 1 + TS_AAH},
-    {"GLASS PAD",  3.003f,7.010f, 0.55f,0.20f, 1.80f, 1.50f, 0.00f, 0.7f, 0, 0, 1.0f, 0.00030f,0.00009f,0.80f,0.003f, 0.18f, 0.26f, 1.24f, 0},
-    {"DUSTY PAD",  1.006f,1.501f, 0.80f,0.55f, 1.40f, 1.40f, 0.00f, 0.8f, 0, 0, 0.8f, 0.00030f,0.00012f,0.42f,0.009f, 0.12f, 0.70f, 1.55f, 0},
-    {"WOBBLE PAD", 1.002f, 2.00f, 1.00f,0.40f, 1.50f, 1.50f, 0.00f, 0.8f, 0, 0, 0.9f, 0.00040f,0.00012f,0.60f,0.013f, 0.20f, 1.30f, 1.40f, 0},
-    {"PULSING",    1.003f,2.005f, 1.40f,0.40f, 1.50f, 1.50f, 0.00f, 0.8f, 0, 0, 1.0f, 0.00050f,0.00014f,0.70f,0.002f, 0.45f, 2.80f, 1.40f, 0},
-    {"LOW CLOUD",  0.502f,1.003f, 1.20f,0.70f, 2.20f, 2.00f, 0.00f, 0.8f, 0, 0, 0.8f, 0.00016f,0.00006f,0.38f,0.003f, 0.12f, 0.15f, 1.55f, 0},
-    {"BREATH",      1.00f, 2.00f, 0.35f,0.20f, 0.60f, 0.90f, 0.00f, 0.8f, 0, 0, 0.6f, 0.00060f,0.00025f,0.70f,0.004f, 0.10f, 4.60f, 1.55f, 0},
-    /* struck, and then a pad stays under it */
-    {"KEYS + PAD", 1.002f,14.00f, 1.20f,0.30f, 0.50f, 1.00f, 0.00f, 0.45f,0, 0, 0.8f, ATT,    0.00014f,0.80f, 0.003f, 0.12f, 0.35f, 1.55f, 0},
-    {"BELL + PAD", 1.003f, 7.00f, 0.90f,0.50f, 0.35f, 0.90f, 0.00f, 0.45f,0, 0, 1.0f, ATT,    0.00010f,0.80f, 0.003f, 0.14f, 0.28f, 1.40f, 0},
-    /* a few keys */
-    {"WURLITZER",   1.00f, 2.00f, 0.00f,0.00f, 0.45f, 3.00f, 0.00f, DAMP, 0, 0, 0.5f, ATT,    REL,    1.00f, 0.000f, 0.14f, 4.60f, 1.3f, 1 + TS_WURLI},
-    {"DUSTY EP",    1.00f, 2.00f, 0.00f,0.00f, 0.20f, 3.00f, 0.00f, DAMP, 0, 0, 0.4f, ATT,    REL,    0.45f, 0.008f, 0.06f, 0.60f, 1.3f, 1 + TS_WURLI},
-    {"FELT PIANO",  1.00f, 2.00f, 0.00f,0.00f, 0.14f, 3.00f, 0.00f, DAMP, 0, 0, 0.5f, 0.0040f,0.0004f,0.80f, 0.002f, 0.00f, 0.50f, 1.4f, 1 + TS_PIANO},
-    {"VIBES",       1.00f, 2.00f, 0.00f,0.00f, 0.12f, 3.00f, 0.00f, 0.0f, 0, 0, 0.8f, ATT,    REL,    1.00f, 0.000f, 0.24f, 5.00f, 1.2f, 1 + TS_VIBES},
-    {"STRUM",       1.00f, 2.00f, 0.00f,0.00f, 0.05f, 3.00f, 0.00f, DAMP, 0, 0, 0.5f, ATT,    0.0005f,0.90f, 0.003f, 0.00f, 0.40f, 1.4f, 1 + TS_STRUM},
+    {"CLOUD",          1.00f, 2.00f, 0.00f,0.00f, 1.50f, 3.00f, 0.00f, 0.9f, 0, 0, 0.9f, 0.00030f,0.00010f,0.80f,0.003f, 0.08f, 0.21f, 1.60f, 1 + TS_CLOUD, 0},
+    {"CLOUD+STRUM",    1.00f, 2.00f, 0.00f,0.00f, 1.50f, 3.00f, 0.00f, 0.9f, 0, 0, 0.9f, 0.00030f,0.00010f,0.80f,0.003f, 0.08f, 0.21f, 1.60f, 1 + TS_CLOUD, TP_STRUM},
+    {"CLOUD+EP",       1.00f, 2.00f, 0.00f,0.00f, 1.50f, 3.00f, 0.00f, 0.9f, 0, 0, 0.9f, 0.00030f,0.00010f,0.80f,0.003f, 0.08f, 0.21f, 1.60f, 1 + TS_CLOUD, TP_EP},
+    {"FULL CLOUD",     1.00f, 2.00f, 0.00f,0.00f, 1.50f, 3.00f, 0.00f, 0.9f, 0, 0, 0.9f, 0.00030f,0.00010f,0.80f,0.003f, 0.08f, 0.21f, 1.60f, 1 + TS_CLOUD, TP_STRUM | TP_EP},
+    {"WAVY PAD",       1.00f, 2.00f, 0.00f,0.00f, 1.80f, 3.00f, 0.00f, 0.9f, 0, 0, 1.0f, 0.00022f,0.00008f,0.62f,0.010f, 0.24f, 0.33f, 1.60f, 1 + TS_CLOUD, 0},
+    {"WAVY+VIBES",     1.00f, 2.00f, 0.00f,0.00f, 1.80f, 3.00f, 0.00f, 0.9f, 0, 0, 1.0f, 0.00022f,0.00008f,0.62f,0.010f, 0.24f, 0.33f, 1.60f, 1 + TS_CLOUD, TP_VIBES},
+    {"WARM TAPE",      1.00f, 2.00f, 0.00f,0.00f, 1.60f, 3.00f, 0.00f, 0.9f, 0, 0, 0.9f, 0.00035f,0.00012f,0.80f,0.006f, 0.05f, 0.45f, 1.60f, 1 + TS_WARM, 0},
+    {"TAPE+PIANO",     1.00f, 2.00f, 0.00f,0.00f, 1.60f, 3.00f, 0.00f, 0.9f, 0, 0, 0.9f, 0.00035f,0.00012f,0.80f,0.006f, 0.05f, 0.45f, 1.60f, 1 + TS_WARM, TP_PIANO},
+    {"TAPE+STRUM",     1.00f, 2.00f, 0.00f,0.00f, 1.60f, 3.00f, 0.00f, 0.9f, 0, 0, 0.9f, 0.00035f,0.00012f,0.80f,0.006f, 0.05f, 0.45f, 1.60f, 1 + TS_WARM, TP_STRUM},
+    {"CHOIR",          1.00f, 2.00f, 0.00f,0.00f, 1.50f, 3.00f, 0.00f, 0.9f, 0, 0, 0.9f, 0.00025f,0.00012f,0.75f,0.004f, 0.06f, 0.30f, 1.60f, 1 + TS_AAH, 0},
+    {"CHOIR+EP",       1.00f, 2.00f, 0.00f,0.00f, 1.50f, 3.00f, 0.00f, 0.9f, 0, 0, 0.9f, 0.00025f,0.00012f,0.75f,0.004f, 0.06f, 0.30f, 1.60f, 1 + TS_AAH, TP_EP},
+    {"SUNSET",         1.003f,4.009f, 1.60f,0.35f, 2.40f, 1.80f, 0.00f, 0.8f, 0, 0, 1.0f, 0.00016f,0.00007f,0.80f,0.003f, 0.10f, 0.17f, 1.24f, 0, 0},
+    {"HAZE",           0.501f,3.004f, 0.90f,0.60f, 2.00f, 2.00f, 0.00f, 0.7f, 0, 0, 1.0f, 0.00014f,0.00005f,0.50f,0.004f, 0.22f, 0.12f, 1.40f, 0, 0},
+    {"LOW CLOUD",      0.502f,1.003f, 1.20f,0.70f, 2.20f, 2.00f, 0.00f, 0.8f, 0, 0, 0.8f, 0.00016f,0.00006f,0.38f,0.003f, 0.12f, 0.15f, 1.55f, 0, 0},
+    {"BREATH",         1.00f, 2.00f, 0.35f,0.20f, 0.60f, 0.90f, 0.00f, 0.8f, 0, 0, 0.6f, 0.00060f,0.00025f,0.70f,0.004f, 0.10f, 4.60f, 1.55f, 0, 0},
+    {"WURLITZER",      1.00f, 2.00f, 0.00f,0.00f, 0.45f, 3.00f, 0.00f, DAMP, 0, 0, 0.5f, ATT,    REL,    1.00f, 0.000f, 0.14f, 4.60f, 1.3f, 1 + TS_WURLI, 0},
+    {"DUSTY EP",       1.00f, 2.00f, 0.00f,0.00f, 0.20f, 3.00f, 0.00f, DAMP, 0, 0, 0.4f, ATT,    REL,    0.45f, 0.008f, 0.06f, 0.60f, 1.3f, 1 + TS_WURLI, 0},
+    {"FELT PIANO",     1.00f, 2.00f, 0.00f,0.00f, 0.14f, 3.00f, 0.00f, DAMP, 0, 0, 0.5f, 0.0040f,0.0004f,0.80f, 0.002f, 0.00f, 0.50f, 1.4f, 1 + TS_PIANO, 0},
+    {"VIBES",          1.00f, 2.00f, 0.00f,0.00f, 0.12f, 3.00f, 0.00f, 0.0f, 0, 0, 0.8f, ATT,    REL,    1.00f, 0.000f, 0.24f, 5.00f, 1.2f, 1 + TS_VIBES, 0},
+    {"STRUM",          1.00f, 2.00f, 0.00f,0.00f, 0.05f, 3.00f, 0.00f, DAMP, 0, 0, 0.5f, ATT,    0.0005f,0.90f, 0.003f, 0.00f, 0.40f, 1.4f, 1 + TS_STRUM, 0},
 };
 #define NPRE ((uint32_t)(sizeof PRE / sizeof PRE[0]))
 #define CUR_INST (st.pad)
@@ -89,7 +89,7 @@ typedef struct {
     float i1, i2, k1, i1t, i2t;                  /* the bending now, in table places; how it falls a look; its floor */
     float di1, di2;
     const uint8_t *d; adpcm_t ad, back; uint32_t n, lp; float ph, st, si, s0, s1;      /* a recorded one: where it is, where it comes round to, its steps */
-    float a, ka, amp, g, dg, sus, ring, l, r, was;             /* was: how open its voice was when it left */
+    uint8_t top; float a, ka, amp, g, dg, sus, ring, l, r, was;             /* was: how open its voice was when it left */
 } hit_t;
 static hit_t hit[HIT_N];
 static uint8_t gact[HIT_N], nact;                /* the hits that sound */
@@ -146,6 +146,46 @@ static void mt_strike(int vi)
     }
     h->v = (uint8_t)vi; h->id = v->id; h->on = 2;               /* 2: new, the next look starts its envelope */
 }
+/* what plays over a pad while its chord is held: two bars of a strummed string or of a key, on the chord's own notes from the lowest up. In time with the song; stopped, from when the chord began */
+typedef struct { uint8_t at, notes, vel; } tstep_t;       /* a sixteenth of 32; a bit a note; 0..100 */
+static const tstep_t TPS[4][10] = {
+    {{0, 1, 70}, {3, 4, 50}, {6, 8, 60}, {10, 16, 55}, {16, 2, 70}, {22, 16, 55}, {28, 8, 40}},                     /* the string: one note at a time, and the echo answers */
+    {{0, 29, 80}, {20, 26, 60}},                                                                                    /* the electric piano: two chords */
+    {{4, 16, 55}, {7, 8, 45}, {14, 4, 40}, {20, 16, 55}, {22, 8, 50}, {27, 2, 45}},                                 /* the piano */
+    {{2, 16, 60}, {8, 8, 45}, {18, 4, 50}, {21, 16, 60}, {29, 8, 40}}};                                             /* the vibraphone */
+static const struct { uint8_t set; int8_t oct; float gain; } TPV[4] = {{TS_STRUM, 0, 1.35f}, {TS_WURLI, 0, 0.62f}, {TS_PIANO, 12, 1.0f}, {TS_VIBES, 12, 0.9f}};
+static void top_hit(int set, int32_t nt, float amp, float pan)
+{
+    int k = -1, busy = 0;
+    for (int i = 0; i < HIT_N; i++) { if (hit[i].on) busy++; else if (k < 0) k = i; }
+    if (k < 0 || busy >= (guard >= 2 ? HIT_N / 2 : HIT_N - 1)) return;      /* the pad goes first */
+    hit_t *h = &hit[k];
+    memset(h, 0, sizeof *h);
+    int z = TFIRST[set];
+    while (z + 1 < TFIRST[set + 1] && nt * 2 > TONE[z].nt + TONE[z + 1].nt) z++;
+    h->d = TONE[z].d; h->n = TONE[z].n; h->st = fm_clampf(440.0f * fm_exp2f((float)(nt - 69) * (1.0f / 12.0f)) * TONE[z].st, 0.0f, 3.0f);
+    h->a = 1.0f; h->ka = 1.0f; h->amp = amp; h->l = 1.0f - pan; h->r = 1.0f + pan; h->top = 1; h->id = ~0u; h->on = 2;
+}
+static void top_look(float spb)
+{
+    static uint32_t was = ~0u; static float t; static uint32_t of;
+    int32_t c[6]; int n = 0; uint32_t id = 0; const preset_t *p = 0;
+    for (int i = 0; i < NVOICES && n < 6; i++) if (vo[i].on && vo[i].gate) {      /* the chord, from the lowest up */
+        int j = n++;
+        while (j && c[j - 1] > vo[i].nt) { c[j] = c[j - 1]; j--; }
+        c[j] = vo[i].nt; p = &PRE[vo[i].pn]; if (vo[i].id > id) id = vo[i].id;
+    }
+    if (!n || !p->top) { was = ~0u; of = 0; return; }
+    uint32_t at;
+    if (st.playing) at = (uint32_t)(song >> 32) & 31u;
+    else { if (of != id) { of = id; t = 0.0f; was = ~0u; } at = (uint32_t)t & 31u; t += (float)MT_CTL / spb; }
+    if (at == was) return;
+    was = at;
+    for (int k = 0; k < 4; k++) if (p->top >> k & 1u)
+        for (int i = 0; i < 10 && TPS[k][i].vel; i++) if (TPS[k][i].at == at)
+            for (int b = 0; b < 5; b++) if (TPS[k][i].notes >> b & 1u)
+                top_hit(TPV[k].set, c[b % n] + (b >= n ? 12 : 0) + TPV[k].oct + 12 * st.oct, TPV[k].gain * (float)TPS[k][i].vel * 0.01f, (k ? -0.25f : 0.30f) + 0.06f * (float)b);
+}
 /* every MT_CTL samples: who is struck now, and how each hit moves until the next look */
 static void v_list(float spb)
 {
@@ -164,6 +204,7 @@ static void v_list(float spb)
             continue;
         }
     }
+    top_look(spb);
     int n = 0;
     const float soft = att_mul < 1.0f ? fm_clampf(0.02f * att_mul * (float)MT_CTL, 0.004f, 1.0f) : 1.0f;      /* ATTACK to the right: the blow is softened */
     for (int k = 0; k < HIT_N; k++) {
@@ -191,7 +232,7 @@ static void v_list(float spb)
 /* the hits' sum, from RAM: out of the way of the flash cache's misses. It calls nothing */
 static PLAT_RAM_CODE void v_sum(float *out)
 {
-    float pl = 0.0f, pr = 0.0f;
+    float pl = 0.0f, pr = 0.0f, tl = 0.0f, tr = 0.0f;
     for (uint32_t k = 0; k < nact; k++) {
         hit_t *h = &hit[gact[k]];
         if (h->d) {
@@ -202,7 +243,8 @@ static PLAT_RAM_CODE void v_sum(float *out)
                 h->s1 = h->ad.pos < h->n ? (float)ad_next(&h->ad, h->d) * (1.0f / 28000.0f) : 0.0f;
             }
             const float s = (h->s0 + (h->s1 - h->s0) * h->ph) * h->g;
-            h->g += h->dg; pl += s * h->l; pr += s * h->r;
+            h->g += h->dg;
+            if (h->top) { tl += s * h->l; tr += s * h->r; } else { pl += s * h->l; pr += s * h->r; }
             continue;
         }
         const float m = mt_sin[h->p1 >> 22], x = mt_sin[((h->p >> 22) + (uint32_t)(int32_t)(m * h->i1 + mt_sin[h->p2 >> 22] * h->i2)) & (SN_N - 1u)];
@@ -211,7 +253,7 @@ static PLAT_RAM_CODE void v_sum(float *out)
         h->i1 += h->di1; h->i2 += h->di2; h->g += h->dg;
         pl += s * h->l; pr += s * h->r;
     }
-    out[0] = pl; out[1] = pr;
+    out[0] = pl; out[1] = pr; out[2] = tl; out[3] = tr;
 }
 static void mt_quiet(void) { for (int i = 0; i < NVOICES; i++) vo[i].on = 0; for (int i = 0; i < HIT_N; i++) hit[i].on = 0; nact = 0; }
 static void mt_hush(void) { for (int i = 0; i < HIT_N; i++) if (hit[i].on) hit[i].ka = 0.8f; }      /* STOP: in a few milliseconds, without a click */
