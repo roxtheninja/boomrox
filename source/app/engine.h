@@ -968,6 +968,7 @@ static float free16;                         /* the effects' clock while stopped
 
 #include "drums.h"
 #include "live.h"
+#include "lofi.h"
 #include "layers.h"
 
 static void engine_frame(float *outl, float *outr)
@@ -1216,6 +1217,7 @@ static void engine_frame(float *outl, float *outr)
     l += wl * side + up; r += wr * side + up;
     static lfilt_t mf = {.pos = 50.0f};
     lf_run(&mf, (float)lv_filt, &l, &r);
+    lofi_run(&l, &r);
     static float dc[2];                      /* what does not move (a short slice held, a drive) is not sound: out, under 5 Hz */
     dc[0] = flush(dc[0] + (l - dc[0]) * 0.0014f); dc[1] = flush(dc[1] + (r - dc[1]) * 0.0014f);
     l -= dc[0]; r -= dc[1];

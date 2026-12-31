@@ -70,6 +70,7 @@ S = [
  ("CORNER STORE",   87, 8, DOR, "OLLIE",      "WARM TAPE",       "UPRIGHT", (45, 45, 45, 55), (54, 98, 68, 60), (55, 25, 0, 35), "1+ 4+ 0: 5+", ("push", "ans"), "3+ 6+ 1+ 4+", ("sing", "two"), ("walk", "walk"), "BOSSA", "BOSSA+", "BOSSA*"),
  ("GOODNIGHT CREW", 70, 11, MIN, "FAKIE",     "CLOUD",        "ORGAN",   (40, 40, 45, 40), (54, 94, 64, 60), (45, 50, 50, 0), "0: 2+ 5+ 6*", ("hold", "hold"), "3: 0: 5+ 4+", ("hold", "lift"), ("one", "lazy"), "DEEP", "DEEP+", "DEEP*"),
 ]
+LOFI = {"SPRAY CAN": 2, "SECOND SIDE": 2, "CORNER STORE": 2, "CURB WAX": 3, "ARCADE CLOSED": 3}      # the others, 1: CLOUD
 def q(s): return '"%s"' % s
 def song(s):
     name, bpm, key, sc, lp, pr, bs, bp, vol, lay, c1, w1, c2, w2, bl, main, mid, top = s
@@ -81,8 +82,8 @@ def song(s):
     if lps: bt = "{{{0}}, {{28, 4, 0, K(KP_R16)}}, {{12, 2, 5, 0}, {14, 2, 5, 0}, {28, 4, 0, K(KP_R8)}}, {{0, 2, 1, 0}, {16, 2, 1, K(KP_DUB)}}}"; only = 8
     else: bt = "{{{0}}, {{0}}, {{0}}, {{0}}}"; only = 15
     sw = 0
-    return "    {%s, %d, %d, %d, %d, %d, BS_%s, {%s}, {%s}, %d, %d, 0, {%s}, 50,      /* %s, %s */\n     {%s},\n     {%s},\n     %s, %d, %d,\n     {%s}}" % (
+    return "    {%s, %d, %d, %d, %d, %d, BS_%s, {%s}, {%s}, %d, %d, 0, {%s}, 50,      /* %s, %s */\n     {%s},\n     {%s},\n     %s, %d, %d, %d,\n     {%s}}" % (
         q(name), bpm, key, sc, L.index(lp), P.index(pr), bs, ", ".join(map(str, bp)), ", ".join(map(str, vol)), 50, 25, ", ".join(map(str, lay)), lp, pr,
-        ", ".join(map(q, bas)), ",\n      ".join(map(q, atm)), bt, only, kit, ",\n      ".join("{%s}" % ", ".join(map(q, d)) for d in dr))
+        ", ".join(map(q, bas)), ",\n      ".join(map(q, atm)), bt, only, kit, LOFI.get(name, 1), ",\n      ".join("{%s}" % ", ".join(map(q, d)) for d in dr))
 f = pathlib.Path(sys.argv[1]); s = f.read_text(); i = s.index("static const song_t SONG[NSONG] = {"); j = s.index("\n};", i)
 f.write_text(s[:i] + "static const song_t SONG[NSONG] = {      /* written by sketch/gen_songs.py */\n" + ",\n".join(map(song, S)) + "," + s[j:])

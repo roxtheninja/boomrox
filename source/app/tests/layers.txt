@@ -40,6 +40,9 @@ expect lyp_22 50
 wait 3000
 shot layers-on
 tap ENV
+expect page 14
+expect lofi 1
+tap ENV
 expect page 9
 tap EDIT
 press SEL

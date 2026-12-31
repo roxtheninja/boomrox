@@ -159,9 +159,9 @@ static SMALL void draw_header(int32_t o)
     const char *nm = "";                     /* what is on: the pattern, the break, the pad, the line */
     int wait = 0;
     if (ui.page == PG_MIDI || ui.page == PG_SMP || ui.page == PG_SEQ || ui.page == PG_LAY || ui.page == PG_LFO) {
-        cat(head, ui.page == PG_MIDI ? "MIDI" : ui.page == PG_SMP ? "SAMPLES" : ui.page == PG_SEQ ? "SEQ" : ui.page == PG_LAY ? "LAYERS" : "ENV/LFO");
+        cat(head, ui.page == PG_MIDI ? "MIDI" : ui.page == PG_SMP ? "SAMPLES" : ui.page == PG_SEQ ? "SEQ" : ui.page == PG_LAY ? (ui.lofi ? "LOFI" : "LAYERS") : "ENV/LFO");
         if (ui.page == PG_LFO) nm = EN[ui.mod_to];
-        if (ui.page == PG_LAY) nm = LYN[ui.lay];
+        if (ui.page == PG_LAY) nm = ui.lofi ? "THE MIX" : LYN[ui.lay];
         if (ui.page == PG_SMP) nm = "";
     } else {
         const int h = ui.home == PG_LIVE ? 0 : ui.home == PG_DRUM ? 1 : ui.home == PG_BREAK ? 2 : ui.home == PG_PAD ? 3 : 4;
@@ -721,20 +721,40 @@ static void lay_shape(int l, float *v)       /* a bar of it, as its knobs make i
 static SMALL void draw_mod(int32_t o)
 {
     (void)o;
-    const int lay = ui.page == PG_LAY, alt = (plat_buttons() >> B_SEL & 1u) || ui.alt, half = lay ? alt : !alt, e = lay ? ui.lay : ui.mod_to;
-    if (lay) {
+    const int lay = ui.page == PG_LAY, alt = (plat_buttons() >> B_SEL & 1u) || ui.alt, lofi = lay && ui.lofi, half = lay ? alt : !alt, e = lay ? ui.lay : ui.mod_to;
+    if (lofi) {
+        int at = -1;
+        for (int k = 0; k < NLOP; k++) { int same = 1; for (int i = 0; i < NLO; i++) same &= lo_p[i] == LOP[k][i]; if (same) at = k; }
+        tabs(LOPN, NLOP, at, 0);
+    } else if (lay) {
         tabs(LYN, NLY, e, 0);
         for (int i = 0; i < NLY; i++) if (!ly_v[i] || ly_mute >> i & 1u || lv_mute >> LM_LAY & 1u) box(10 + i * 59, 10, 40, 1, i == e ? C_BLACK : SOFT);      /* struck out: it is not heard */
     } else tabs(EN, NENG, e, 0);
     for (int h = 0; h < 2; h++) {
         const int32_t x = 4 + h * 119;
         const int me = h == half;
-        const knob_t *q = lay ? LYK[e][h] : MK[e][h];
+        const knob_t *q = lofi ? LOK[h] : lay ? LYK[e][h] : MK[e][h];
         box(x, 23, 113, 46, me ? PAN1 : C_BLACK);
         for (int i = 0; i < 5; i++) box(x + i * 28, 23, 1, i ? 46 : 46, DIM1);
         box(x, 69, 113, 1, me ? HI : LINE);
         for (int k = 0; k < 4; k++) if (dry) note(*q[k].v, (uint32_t)k);
-        if (lay && !dry) {
+        if (lofi) {                          /* a wave, as the machine leaves it */
+            float *const v = scr;
+            const uint32_t ms = plat_ms();
+            if (dry) { note(ms / 60u, (uint32_t)h); }
+            else {
+                const float go = (float)(ms & 4095u) * (1.0f / 4096.0f), bend = (float)lo_p[h ? LO_FLUT : LO_WOW] * (h ? 0.0006f : 0.0018f);
+                const int hold = h ? 1 : 1 + lo_p[LO_CRUSH] / 9;
+                for (int i = 0; i < 113; i++) {
+                    const float t = (float)(i / hold * hold) / 113.0f;
+                    float y = fm_sin_turns(FRAC(t * 2.0f + bend * fm_sin_turns(FRAC(t * (h ? 9.0f : 1.0f) + go * (h ? 4.0f : 1.0f))) * 10.0f + 4.0f));
+                    if (h) y *= 1.0f - (float)lo_p[LO_AGE] * 0.008f * (0.5f + 0.5f * fm_sin_turns(FRAC(t * 1.5f + go)));
+                    else { const float w = (float)lo_p[LO_WARM] * 0.03f; y = y * (1.0f + w) / (1.0f + w * fm_fabsf(y)) * (1.0f - (float)lo_p[LO_DULL] * 0.003f); }
+                    v[i] = 0.5f + 0.42f * y;
+                }
+                trace(x, 26, 42, v, 113, me);
+            }
+        } else if (lay && !dry) {
             float *const v = scr;
             if (!h) {
                 lay_shape(e, v);
@@ -852,10 +872,14 @@ static SMALL void draw_foot(int32_t o)
         hint(6, 2, "FOLLOW: USB OR MIDI JACK");
         hint(6, 12, "SEND: OVER USB ONLY");
         hint(6, 22, "SEL: CHANNELS    SEQ: OUT");
+    } else if (ui.page == PG_LAY && ui.lofi) {
+        hint(6, 2, sel ? "SEL: BACK TO THE FIRST KNOBS" : "SEL: FOUR MORE KNOBS");
+        hint(6, 12, "WHITE 1-5: A MACHINE");
+        hint(6, 22, "THE WHOLE MIX    ENV: OUT");
     } else if (ui.page == PG_LAY) {
         hint(6, 2, sel ? "SELECT: LAYER    SEL: SOUND KNOBS" : "SELECT: LAYER    SEL: SPACE KNOBS");
         hint(6, 12, "WHITE 1-4: LAYER    13-16: MUTE");
-        hint(6, 22, "SEL+WHITE 1-4: RESET    ENV: OUT");
+        hint(6, 22, "SEL+WHITE 1-4: RESET    ENV: LOFI");
     } else {                                 /* ENV/LFO */
         hint(6, 4, "SELECT: ENGINE");
         hint(6, 16, sel ? "SEL: LFO KNOBS    KEYS: PLAY IT" : "SEL: ENV KNOBS    KEYS: PLAY IT");
@@ -877,7 +901,7 @@ static SMALL void draw_foot(int32_t o)
             KN[i] = i ? LN[i] : kl_name(q->len); v[i] = kv[i];
         }
         else if (own) { KN[i] = EK[e][sel][i].name; v[i] = EK[e][sel][i].v ? *EK[e][sel][i].v : (VS(E_BREAK).tr + 12) * 100 / 24; }
-        else if (ui.page == PG_LFO || ui.page == PG_LAY) { const knob_t *q = ui.page == PG_LAY ? &LYK[ui.lay][sel][i] : &MK[ui.mod_to][!sel][i]; KN[i] = q->name; v[i] = *q->v; }
+        else if (ui.page == PG_LFO || ui.page == PG_LAY) { const knob_t *q = ui.page == PG_LAY && ui.lofi ? &LOK[sel][i] : ui.page == PG_LAY ? &LYK[ui.lay][sel][i] : &MK[ui.mod_to][!sel][i]; KN[i] = q->name; v[i] = *q->v; }
         else if (ui.page == PG_SMP) {
             static const uint8_t A[4] = {AM_REVERB, AM_DELAY, AM_DRIVE, AM_CHORUS};
             KN[i] = SMN[sel][i]; v[i] = sel ? fx_am[T_SHOT][A[i]] : smpp[ui.smp][i];

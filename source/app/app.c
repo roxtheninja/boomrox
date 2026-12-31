@@ -57,7 +57,7 @@ static const char *brk_name(uint32_t i)
 }
 
 static struct {
-    uint8_t page, home, fx_to, eq_to, mod_to, seq_to, smp, lay, alt, help, leg, save, pj, hold;      /* mod_to: the engine LFO shows; lay: the layer ENV does; alt: SEL tapped, the second set of knobs stays */
+    uint8_t page, home, fx_to, eq_to, mod_to, seq_to, smp, lay, lofi, alt, help, leg, save, pj, hold;      /* mod_to: the engine LFO shows; lay: the layer ENV does, or lofi, the whole mix's machine; alt: SEL tapped, the second set of knobs stays */
     uint32_t keys, btn, msg_until, last_draw;
     uint32_t fx_lat[NT], fx_t[NFK];          /* fx_lat: what is on for each channel, as it is saved (fx_send) */
     uint16_t fx_on, fx_held, fx_ed;          /* a bit an effect: on; its key down; its tracks changed meanwhile */
@@ -284,7 +284,7 @@ _Static_assert(sizeof(struct saved) <= PLAT_STORE_MAX, "the saved state must fit
 /* the drums, in an object of their own: MemCard's save keeps its layout, and each loads without the other */
 #define DRUM_MAGIC 0x31444D42u               /* "BMD1" */
 typedef struct { pev_t e[PT_PADS]; uint8_t bars, x[3]; } pks_t;
-static struct dsaved { uint32_t magic; dtrk_t pat[NDPAT][NDR]; dset4_t set[NDR]; uint8_t p, mute, vol, swing, bu_fix, bs_snd, bs_p[NBP], shot, main; bsv_t bul[NBU]; pks_t ptk_[NVER]; btk_t btk_[NVER]; vset_t vset[NVE][NVER]; uint8_t ver[NVE], vdr[NVER], vbs[NVER], smpp[NSHOTS][NSP], steps, seq_on, bs_seq, sc_type, sc_root, lfm[NMB][NLF], ebk[NEB], edr[NED], am[NAM], eq[NEQ], djf; uint32_t lat; int8_t ltr[NLOOP]; uint8_t fxr[NFK], dfl[NDR]; uint8_t lyp[NLY][NLP], lyvol, dirt[NDT], lam[NAM], leq[NEQ], ldj; uint32_t llat; } dsv;      /* lyp, lyvol: from 1.4.0; dirt and the layers' channel, from 1.5.0; an older save stops before them */
+static struct dsaved { uint32_t magic; dtrk_t pat[NDPAT][NDR]; dset4_t set[NDR]; uint8_t p, mute, vol, swing, bu_fix, bs_snd, bs_p[NBP], shot, main; bsv_t bul[NBU]; pks_t ptk_[NVER]; btk_t btk_[NVER]; vset_t vset[NVE][NVER]; uint8_t ver[NVE], vdr[NVER], vbs[NVER], smpp[NSHOTS][NSP], steps, seq_on, bs_seq, sc_type, sc_root, lfm[NMB][NLF], ebk[NEB], edr[NED], am[NAM], eq[NEQ], djf; uint32_t lat; int8_t ltr[NLOOP]; uint8_t fxr[NFK], dfl[NDR]; uint8_t lyp[NLY][NLP], lyvol, dirt[NDT], lam[NAM], leq[NEQ], ldj; uint32_t llat; uint8_t lofi[NLO]; } dsv;      /* lyp, lyvol: from 1.4.0; dirt and the layers' channel, from 1.5.0; an older save stops before them */
 #define DSV_130 ((int)((offsetof(struct dsaved, lyp) + 3u) & ~3u))
 #define DSV_140 ((int)((offsetof(struct dsaved, dirt) + 3u) & ~3u))
 _Static_assert(sizeof dsv <= PLAT_STORE_MAX, "the drums' and sequences' save must fit one object");
@@ -310,6 +310,7 @@ static SMALL void drums_pack(void)
     for (int i = 0; i < NLY; i++) dsv.vset[V_BREAK][i].rate = ly_v[i];      /* a place LOOPS never used: 1.1.0 wrote 0 there, and its projects open without layers */
     for (int i = 0; i < NLY; i++) for (int k = 0; k < NLP; k++) dsv.lyp[i][k] = ly_p[i][k];
     dsv.lyvol = ly_vol;
+    for (int i = 0; i < NLO; i++) dsv.lofi[i] = lo_p[i];
     for (int i = 0; i < NDT; i++) dsv.dirt[i] = dirt[i];
     for (int k = 0; k < NAM; k++) dsv.lam[k] = fx_am[T_LAY][k];
     for (int k = 0; k < NEQ; k++) dsv.leq[k] = eq_v[T_LAY][k];
@@ -365,6 +366,7 @@ static void drums_load(int n)                /* what dsv holds, n bytes of it; n
     for (int k = 0; k < NEQ; k++) eq_v[T_LAY][k] = all ? LIM(dsv.leq[k]) : 50;
     st.djf[T_LAY] = all ? LIM(dsv.ldj) : 50; ui.fx_lat[T_LAY] = all ? dsv.llat : 0u;
     for (int i = 0; i < NFK; i++) if (dsv.fxr[i] & 0x80u) ui.fx_rt[i] = dsv.fxr[i] & 63u;
+    for (int i = 0; i < NLO; i++) lo_p[i] = all ? LIM(dsv.lofi[i]) : 0;
     fx_from();
     for (int v = 0; v < NVER; v++) {
         ptk_t *t = &ptkv[v]; btk_t *b = &btkv[v];
@@ -729,6 +731,9 @@ static const knob_t LYK[NLY][2][4] = {        /* the layers': what each is, and 
     {{{"LEVEL", &ly_v[2]}, {"TONE", &ly_p[2][LP_A]}, {"DROPS", &ly_p[2][LP_B]}, {"SIZE", &ly_p[2][LP_C]}}, LSPACE(2)},
     {{{"LEVEL", &ly_v[3]}, {"TONE", &ly_p[3][LP_A]}, {"WIDTH", &ly_p[3][LP_B]}, {"TRAFFIC", &ly_p[3][LP_C]}}, LSPACE(3)}};
 #undef LSPACE
+static const knob_t LOK[2][4] = {            /* LOFI, the other side of the layers' page */
+    {{"WOW", &lo_p[LO_WOW]}, {"CRUSH", &lo_p[LO_CRUSH]}, {"WARM", &lo_p[LO_WARM]}, {"DULL", &lo_p[LO_DULL]}},
+    {{"FLUTTER", &lo_p[LO_FLUT]}, {"AGE", &lo_p[LO_AGE]}, {"MONO", &lo_p[LO_MONO]}, {"HISS", &ly_v[LY_TAPE]}}};
 static const char *const EN[NENG] = {"LOOPS", "PADS", "BASS", "DRUMS"};
 static volatile uint8_t *const CV[NT] = {&st.brk_vol, &st.pad_vol, &bass_vol, &shot_vol, &dr_vol, &ly_vol};      /* each channel's level */
 static const char *const HK[NENG][4] = {     /* the knobs while a step is held */
@@ -1061,6 +1066,11 @@ static void shot_keys(uint32_t down)
     for (uint32_t k = 0; k < NSHOTS; k++)
         if (down >> BK[k] & 1u) { st.shot = (int8_t)k; app_say(SHOTS[k].name, ""); }
 }
+static void lofi_keys(uint32_t down)         /* ENV twice: white 1-5, a machine */
+{
+    for (int k = 0; k < NLOP; k++) if (down >> WK[k] & 1u) { lofi_set(k); app_say("LOFI", LOPN[k]); }
+    shot_keys(down);
+}
 static void lay_keys(uint32_t down, int sel)       /* ENV: white 1-4 which, with SEL as it was made; 13-16 mute, as on LIVE */
 {
     for (int k = 0; k < NLY; k++) {
@@ -1204,7 +1214,7 @@ static SMALL void input_run(void)
         ui.smp = (uint8_t)((ui.smp + NSHOTS + (d > 0 ? 1u : NSHOTS - 1u)) % NSHOTS);
         da = dp = ds = 0;
     }
-    if ((da || dp || ds) && ui.page == PG_LAY) {      /* the layers': the three of them choose one */
+    if ((da || dp || ds) && ui.page == PG_LAY && !ui.lofi) {      /* the layers': the three of them choose one */
         ui.lay = (uint8_t)((ui.lay + NLY + (da + dp + ds > 0 ? 1 : -1)) % NLY);
         da = dp = ds = 0;
     }
@@ -1321,7 +1331,7 @@ static SMALL void input_run(void)
     if (down & 1u << B_FX) page(ui.page == PG_FX ? ui.home : PG_FX);
     if (down & 1u << B_GLO) { ui.help = 0; ui.leg = LG_MAP; page(PG_GLO); }      /* the legend; again: the machine's figures; then out */
     if ((down & 1u << B_EDIT) && !sel) page(ui.page == PG_MIX ? PG_EQ : ui.page == PG_EQ ? ui.home : PG_MIX);     /* the mixer, the equalizer, out */
-    if (down & 1u << B_ENV) page(ui.page == PG_LAY ? ui.home : PG_LAY);      /* the layers; the engines' envelopes are with their LFO */
+    if (down & 1u << B_ENV) { const int on = ui.page == PG_LAY; if (on && !ui.lofi) { ui.lofi = 1; ui.alt = 0; } else { ui.lofi = 0; page(on ? ui.home : PG_LAY); } }      /* the layers, then LOFI, then out; the engines' envelopes are with their LFO */
     if (down & 1u << B_LFO) page(ui.page == PG_LFO ? ui.home : PG_LFO);
     /* BREAK or PAD: EDIT and GLO keep the keys, SELECT and PRESETS of the one you came from */
     int pad_mode = pe == E_PAD;
@@ -1373,7 +1383,7 @@ static SMALL void input_run(void)
         fx_keys(keys);
     else if (ui.page == PG_SEQ) seq_keys(keys & ~ui.keys);
     else if (ui.page == PG_MIDI) { }
-    else if (ui.page == PG_LAY) lay_keys(keys & ~ui.keys, sel);
+    else if (ui.page == PG_LAY) { if (ui.lofi) lofi_keys(keys & ~ui.keys); else lay_keys(keys & ~ui.keys, sel); }
     else if (ui.page == PG_SMP) smp_keys(keys & ~ui.keys, sel);
     else if (ui.page == PG_LIVE) live_keys(keys, keys & ~ui.keys, btn >> B_SEL & 1u);
     else if (ui.page == PG_MIX) {
@@ -1425,7 +1435,7 @@ static SMALL void input_run(void)
 
     if (ui.page == PG_LAY) {
         const int32_t d[4] = {d1, d2, d3, d4};
-        const knob_t *q = LYK[ui.lay][alt];
+        const knob_t *q = ui.lofi ? LOK[alt] : LYK[ui.lay][alt];
         for (int k = 0; k < 4; k++) if (d[k]) {
             knob(d[k], q[k].v, q[k].name);
             char t[8];
@@ -1610,7 +1620,10 @@ static SMALL void input_run(void)
         }
     }
     if (ui.page == PG_MIX) lit |= 1u << B_EDIT;
-    if (ui.page == PG_LAY) {                 /* the one in hand; the ones that sound */
+    if (ui.page == PG_LAY && ui.lofi) {      /* the machine it is, if it is one of the five */
+        klit = keys;
+        for (int k = 0; k < NLOP; k++) { int same = 1; for (int i = 0; i < NLO; i++) same &= lo_p[i] == LOP[k][i]; if (same) klit |= 1u << WK[k]; }
+    } else if (ui.page == PG_LAY) {          /* the one in hand; the ones that sound */
         klit = keys | 1u << WK[ui.lay];
         for (int i = 0; i < NLY; i++) if (ly_v[i] && !(ly_mute >> i & 1u)) klit |= 1u << WK[12 + i];
     }
@@ -1840,7 +1853,7 @@ int app_expect(const char *what, int *got)   /* the drums, for the tests */
         for (int k = 0; k < 256; k++) { const int i = bl_at(&ptk, k); if (i < 0) continue; if (!w--) { const pev_t *e = &ptk.e[i]; *got = what[3] == 'a' ? k : what[3] == 'l' ? e->len : what[3] == 'd' ? e->key & 255 : what[3] == 'n' ? ch_notes(e->key, iv) : e->key; break; } }
     }
     else if (!strcmp(what, "bl_n")) *got = pt_count(E_BASS); else if (!strcmp(what, "bl_bars")) *got = tk(E_BASS)->bars; else if (!strcmp(what, "bl_fix")) *got = bl_fix(bass_pend[0] % NBASSX);
-    else if (!strcmp(what, "bass_nt")) *got = bass_nt; else if (!strcmp(what, "bs_snd")) *got = bs_snd; else if (!strncmp(what, "layer_", 6)) *got = ly_v[(what[6] - '0') & 3]; else if (!strcmp(what, "lay")) *got = ui.lay; else if (!strcmp(what, "ly_mute")) *got = ly_mute; else if (!strcmp(what, "ly_vol")) *got = ly_vol; else if (!strcmp(what, "lv_cut")) *got = lv_cut; else if (!strcmp(what, "bd_req")) *got = bd_req; else if (!strncmp(what, "lyp_", 4)) *got = ly_p[(what[4] - '0') & 3][(what[5] - '0') % NLP]; else if (!strcmp(what, "dr_flt")) *got = dset[dru.trk].flt;
+    else if (!strcmp(what, "bass_nt")) *got = bass_nt; else if (!strcmp(what, "bs_snd")) *got = bs_snd; else if (!strncmp(what, "layer_", 6)) *got = ly_v[(what[6] - '0') & 3]; else if (!strcmp(what, "lay")) *got = ui.lay; else if (!strcmp(what, "lofi")) *got = ui.lofi; else if (!strncmp(what, "lo_", 3)) *got = lo_p[(what[3] - '0') % NLO]; else if (!strcmp(what, "ly_mute")) *got = ly_mute; else if (!strcmp(what, "ly_vol")) *got = ly_vol; else if (!strcmp(what, "lv_cut")) *got = lv_cut; else if (!strcmp(what, "bd_req")) *got = bd_req; else if (!strncmp(what, "lyp_", 4)) *got = ly_p[(what[4] - '0') & 3][(what[5] - '0') % NLP]; else if (!strcmp(what, "dr_flt")) *got = dset[dru.trk].flt;
     else if (!strncmp(what, "bl_at", 5) || !strncmp(what, "bl_len", 6) || !strncmp(what, "bl_nt", 5) || !strncmp(what, "bl_fl", 5)) {      /* the line's notes, in order */
         const ptk_t *t = tk(E_BASS);
         int w = what[strlen(what) - 1] - '0';
