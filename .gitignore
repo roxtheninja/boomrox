@@ -3,3 +3,5 @@ source/app/build
 source/prebuilt
 __pycache__
 *.pyc
+source/docs/ROXTECH-manual.pdf
+source/docs/manual

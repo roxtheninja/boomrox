@@ -18,6 +18,6 @@ install = "https://github.com/roxtheninja/boomrox"
 screenshot = "docs/img/boomrox.png"
 licence = "GPL-3.0-only"
 author = "BOOMROX"
-description = "Industrial loops, metal and acid sequences that never quite repeat, bass and a hard drum machine, for playing dark techno live."
+description = "Dusty breaks to chop, soft pads that swim, a few keys, round basses and a tight drum machine, for playing boombap and lofi live."
 tags = ["groovebox", "sampler", "generative"]
 credits = "What it is built from is on the last page of the manual."

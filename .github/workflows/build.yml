@@ -1,12 +1,12 @@
-# Builds ROXTECH for the FM-1 from source/, with fm1-base (the platform) at the commit it was made with. A tag vX.Y.Z also makes the
+# Builds BOOMROX for the FM-1 from source/, with fm1-base (the platform) at the commit it was made with. A tag vX.Y.Z also makes the
 # release, with the package and its checksum.
 # The firmware is under "Artifacts" of the run; with Pages on (Settings > Pages > Source: GitHub Actions), the installer is at
 # https://YOUR-NAME.github.io/YOUR-REPOSITORY/
-name: ROXTECH
+name: BOOMROX
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, dev]
     tags: ["v*"]
   workflow_dispatch:
 
@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: roxtech-${{ github.ref }}
+  group: boomrox-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -74,27 +74,29 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: roxtech-firmware
+          name: boomrox-firmware
           path: rox/app/build/*.fwsc
           if-no-files-found: error
 
       - name: The installer's site
+        if: github.ref_name != 'dev'
         working-directory: rox
         run: |
           set -euo pipefail
           v=$(sed -n 's/^#define APP_VERSION "\(.*\)"/\1/p' app/app.h)
           mkdir -p app/build && rm -rf app/build/emu && cp -r prebuilt/emu app/build/emu
           base/.venv/bin/python base/tools/make_site.py app "$(ls app/build/*.fwsc | head -1)" "$v" ../_site
-          [ ! -f docs/ROXTECH-manual.pdf ] || cp docs/ROXTECH-manual.pdf ../_site/
+          [ ! -f docs/BOOMROX-manual.pdf ] || cp docs/BOOMROX-manual.pdf ../_site/
           mkdir -p ../_site/manual
-          echo '<!DOCTYPE html><meta charset="utf-8"><title>ROXTECH manual</title><meta http-equiv="refresh" content="0;url=../ROXTECH-manual.pdf"><a href="../ROXTECH-manual.pdf">The manual</a>' > ../_site/manual/index.html
+          echo '<!DOCTYPE html><meta charset="utf-8"><title>BOOMROX manual</title><meta http-equiv="refresh" content="0;url=../BOOMROX-manual.pdf"><a href="../BOOMROX-manual.pdf">The manual</a>' > ../_site/manual/index.html
 
-      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa   # v3.0.1
+      - if: github.ref_name != 'dev'
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa   # v3.0.1
         with:
           path: _site
 
   site:
-    if: github.ref_type == 'branch' && !github.event.repository.private      # Pages of a private repository needs a paid plan
+    if: github.ref_name == 'main' && !github.event.repository.private      # Pages of a private repository needs a paid plan
     needs: firmware
     runs-on: ubuntu-24.04
     permissions:
@@ -119,7 +121,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: roxtech-firmware
+          name: boomrox-firmware
           path: out
       - name: Release
         env:
@@ -131,7 +133,7 @@ jobs:
           cd out && f=$(ls *.fwsc) && [ "$(ls *.fwsc | wc -l)" = 1 ] && sha256sum "$f" > SHA256SUMS.txt && cd ..
           # the release may have been written by hand already, which is what made the tag
           if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" "out/$f" out/SHA256SUMS.txt source/docs/ROXTECH-manual.pdf --repo "$GITHUB_REPOSITORY" --clobber
+            gh release upload "$GITHUB_REF_NAME" "out/$f" out/SHA256SUMS.txt source/docs/BOOMROX-manual.pdf --repo "$GITHUB_REPOSITORY" --clobber
             exit 0
           fi
-          gh release create "$GITHUB_REF_NAME" "out/$f" out/SHA256SUMS.txt source/docs/ROXTECH-manual.pdf --repo "$GITHUB_REPOSITORY" --verify-tag --title "ROXTECH $v" --notes-file "Roxtech $v/README.md"
+          gh release create "$GITHUB_REF_NAME" "out/$f" out/SHA256SUMS.txt source/docs/BOOMROX-manual.pdf --repo "$GITHUB_REPOSITORY" --verify-tag --title "BOOMROX $v" --notes-file "Boomrox $v/README.md"
