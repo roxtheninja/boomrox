@@ -80,5 +80,17 @@ for f in sorted((ROOT / "drums").glob("*.wav")):
     n = len(x) // 2 * 2
     out.append(table("dsm_" + f.stem, encode(x[:n])))
     out.append("#define DSN_%s %du\n" % (f.stem, n)); total += n // 2
+# the notes of PADS and BASS (samples/tones): SET_NOTE[_LOOP].wav, each at its own rate; st: its places a sample, for a hertz of the note
+TSETS = ["cloud", "warm", "aah", "wurli", "piano", "vibes", "strum", "bass"]
+zones = []; first = []
+for k in TSETS:
+    first.append(len(zones))
+    for f in sorted((ROOT / "tones").glob(k + "_*.wav"), key=lambda f: int(f.stem.split("_")[1])):
+        w = wave.open(str(f)); q = f.stem.split("_"); x = array.array("h", w.readframes(w.getnframes())); d = encode(x); total += len(d)
+        out.append(table("ton_" + f.stem, d))
+        zones.append("{ton_%s,%du,%du,%.9gf,%s}" % (f.stem, len(x), int(q[2]) if len(q) > 2 else 0, w.getframerate() / SR / (440 * 2 ** ((int(q[1]) - 69) / 12)), q[1]))
+first.append(len(zones))
+out.append("enum { %s, NTSET };\n" % ", ".join("TS_" + k.upper() for k in TSETS))
+out.append("static const struct { const uint8_t *d; uint32_t n, lp; float st; uint8_t nt; } TONE[%d] = {%s};\nstatic const uint8_t TFIRST[NTSET + 1] = {%s};\n" % (len(zones), ",".join(zones), ",".join(map(str, first))))
 pathlib.Path(sys.argv[1]).write_text("".join(out))
 print("samples: %d KB" % (total // 1024))

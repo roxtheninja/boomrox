@@ -75,7 +75,8 @@ static float bs_osc(float inc, int hit, int acc)
         const float sw = st.playing ? fm_sin_turns(FRAC((float)((uint32_t)(song >> 32) & 127u) / 128.0f + 0.75f)) : 0.0f, res = (float)bs_p[BP_RES];
         const float open = (float)bs_p[BP_CUT] * 0.062f + fe * (float)bs_p[BP_ENV] * 0.042f + 0.45f * sw;
         float hz = 70.0f * fm_exp2f(open), r = 1.9f - res * (acc ? 0.0180f : 0.0174f);
-        if (snd == BS_UPRIGHT || snd == BS_808) { hz = 2600.0f; r = 1.4f; dep = fm_clampf(0.05f * fm_exp2f(open * 0.5f), 0.03f, 0.5f); }
+        if (snd == BS_UPRIGHT) { hz = 260.0f * fm_exp2f(open * 0.55f); r = 1.4f; }
+        else if (snd == BS_808) { hz = 2600.0f; r = 1.4f; dep = fm_clampf(0.05f * fm_exp2f(open * 0.5f), 0.03f, 0.5f); }
         else if (snd == BS_ORGAN) { hz = 200.0f * fm_exp2f(open * 0.7f); r = 1.4f; }
         kb = snd == BS_UPRIGHT || snd == BS_808 ? fm_expf(-16.0f / (SR * (snd == BS_808 ? 0.30f : 0.16f) * fm_exp2f((float)bs_p[BP_DEC] * 0.03f))) : 1.0f;
         float g = fm_tanf(3.14159265f * fm_clampf(hz, 40.0f, 9000.0f) / SR);
@@ -89,10 +90,16 @@ static float bs_osc(float inc, int hit, int acc)
     sub += inc; if (sub >= 1.0f) sub -= 1.0f;
     const float low = bs_sin(sub);
     float x;
-    if (snd == BS_UPRIGHT) {                 /* a string and the wood it stands on: bright under the finger, round at once. RESO: which harmonic */
-        const float d2 = f * (bs_p[BP_RES] < 34 ? 1.0f : bs_p[BP_RES] < 67 ? 2.0f : 3.0f);
-        p2 += d2; if (p2 >= 1.0f) p2 -= 1.0f;
-        x = 0.8f * bs_sin(p1 + 2.0f + dep * bs_sin(p2)) * body;
+    if (snd == BS_UPRIGHT) {                 /* a string and the wood it stands on */
+        static const uint8_t *d; static adpcm_t ad; static uint32_t n; static float st, ph, s0, s1;
+        if (hit) {                           /* a double bass, recorded: the note nearest */
+            int z = TFIRST[TS_BASS];
+            while (z + 1 < TFIRST[TS_BASS + 1] && inc * SR * TONE[z].st * (float)SR * (1.0f / 11025.0f) > 1.19f) z++;
+            d = TONE[z].d; n = TONE[z].n; st = TONE[z].st * SR; ph = s0 = s1 = 0.0f; ad = (adpcm_t){0, 0, 0};
+        }
+        ph += fm_clampf(inc * st, 0.0f, 3.0f);
+        while (d && ph >= 1.0f) { ph -= 1.0f; s0 = s1; s1 = ad.pos < n ? (float)ad_next(&ad, d) * (1.0f / 28000.0f) : 0.0f; }
+        x = 1.1f * (s0 + (s1 - s0) * ph) * (0.35f + 0.65f * body);
     } else if (snd == BS_808) {              /* a drum that has a note, pushed until a small speaker hears it */
         x = bs_sin(low * (0.12f + 0.7f * dep) + 4.0f) * body;
     } else if (snd == BS_REESE) {

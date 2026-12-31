@@ -3,7 +3,7 @@
 """app/songs.h's twelve songs, from chords and a few ways to play them. usage: gen_songs.py app/songs.h (it writes the table in its place)"""
 import re, sys, pathlib
 MIN, PHR, DOR, HAR, PHD, MAJ, MIX = range(7)
-P = ["SOFT PAD", "WAVY PAD", "WARM TAPE", "SUNSET", "HAZE", "STRINGS", "CHOIR", "GLASS PAD", "DUSTY PAD", "WOBBLE PAD", "PULSING", "LOW CLOUD", "BREATH", "KEYS + PAD", "BELL + PAD", "RHODES", "DUSTY EP", "FELT PIANO", "VIBES", "NYLON"]
+P = ["CLOUD", "WAVY PAD", "WARM TAPE", "SUNSET", "HAZE", "STRINGS", "CHOIR", "GLASS PAD", "DUSTY PAD", "WOBBLE PAD", "PULSING", "LOW CLOUD", "BREATH", "KEYS + PAD", "BELL + PAD", "WURLITZER", "DUSTY EP", "FELT PIANO", "VIBES", "STRUM"]
 L = ["OLLIE", "KICKFLIP", "MANUAL", "BOARDSLIDE", "NOLLIE", "GRIND", "HEELFLIP", "FAKIE"]
 D = "0123456789abcde"
 def line(n, ev, neg=False):                              # ev: (at, length, degree, mark)
@@ -64,7 +64,7 @@ DR = {   # kick, snare, clap (or rim), closed, open, tom, percussion, cymbal (or
 S = [
  ("GOLDEN HOUR",    88, 0, MIN, "OLLIE",      "SUNSET",      "UPRIGHT", (45, 20, 45, 55), (56, 98, 66, 56), (50, 35, 0, 25), "0: 3: 6+ 2+", ("hold", "lift"), "0: 3: 5+ 4+", ("hold", "sing"), ("nod", "lazy"), "loop", "shake", "tops"),
  ("BENCH TALK",     94, 7, DOR, "KICKFLIP",   "WAVY PAD",       "MOOG",    (48, 25, 45, 40), (54, 98, 60, 54), (45, 25, 0, 30), "0: 3: 0: 6+", ("hold", "hold"), "1+ 4+ 0: 0:", ("swap", "lift"), ("oct", "nod"), "loop", "perc", "tops"),
- ("RAINY STAIRS",   78, 9, MIN, "MANUAL",     "SOFT PAD",  "SUB",     (45, 40, 50, 40), (54, 100, 52, 54), (40, 30, 55, 0), "0: 5+ 2+ 6*", ("hold", "lift"), "3: 4+ 0: 5+", ("hold", "sing"), ("lazy", "one"), "loop", "shake", "ride"),
+ ("RAINY STAIRS",   78, 9, MIN, "MANUAL",     "CLOUD",  "SUB",     (45, 40, 50, 40), (54, 100, 52, 54), (40, 30, 55, 0), "0: 5+ 2+ 6*", ("hold", "lift"), "3: 4+ 0: 5+", ("hold", "sing"), ("lazy", "one"), "loop", "shake", "ride"),
  ("SPRAY CAN",      90, 4, MIN, "BOARDSLIDE", "STRINGS",     "808",     (50, 50, 50, 45), (56, 96, 54, 54), (45, 0, 0, 40), "0: 0: 5+ 4+", ("hold", "swap"), "0: 6+ 5+ 4+", ("swap", "hold"), ("nod", "oct"), "loop", "perc", "tops"),
  ("SECOND SIDE",    84, 2, DOR, "NOLLIE",     "WARM TAPE",    "UPRIGHT", (42, 45, 45, 55), (56, 100, 66, 52), (60, 35, 0, 0), "1+ 4+ 0: 0:", ("hold", "lift"), "3+ 6+ 2+ 5+", ("swap", "hold"), ("walk", "walk"), "loop", "none", "perc"),
  ("CURB WAX",       96, 5, MIN, "GRIND",      "DUSTY PAD", "DUSTY",   (46, 30, 45, 40), (50, 100, 52, 52), (50, 25, 0, 30), "0+ 0+ 3+ 4+", ("swap", "hold"), "5+ 4+ 3+ 0+", ("hold", "lift"), ("oct", "nod"), "loop", "perc", "tops"),
@@ -72,7 +72,7 @@ S = [
  ("LAST BUS",       72, 1, MIN, "FAKIE",      "HAZE",    "SUB",     (45, 40, 50, 40), (56, 94, 52, 54), (45, 40, 40, 35), "0: 5+ 3: 4+", ("hold", "hold"), "2+ 6+ 5+ 4+", ("hold", "hold"), ("one", "lazy"), "loop", "none", "ride"),
  ("PORCH LIGHT",    82, 3, MAJ, "MANUAL",     "GLASS PAD",       "UPRIGHT", (45, 20, 45, 55), (54, 100, 66, 62), (50, 30, 0, 30), "0: 5+ 1: 4+", ("hold", "lift"), "3+ 4+ 2+ 5+", ("hold", "sing"), ("lazy", "nod"), "rim", "rim", "rim+"),
  ("ARCADE CLOSED",  92, 6, DOR, "KICKFLIP",   "PULSING",   "SQUARE",  (38, 25, 40, 35), (54, 98, 62, 62), (35, 45, 0, 20), "0: 3+ 0: 4+", ("hold", "hold"), "2+ 3+ 6+ 0:", ("hold", "swap"), ("oct", "oct"), "nod", "nod", "nod+"),
- ("CORNER STORE",   87, 8, DOR, "OLLIE",      "RHODES",       "UPRIGHT", (45, 45, 45, 55), (54, 98, 68, 60), (55, 25, 0, 35), "1+ 4+ 0: 5+", ("push", "ans"), "3+ 6+ 1+ 4+", ("sing", "two"), ("walk", "walk"), "jazz", "jazz", "jazz+"),
+ ("CORNER STORE",   87, 8, DOR, "OLLIE",      "WURLITZER",       "UPRIGHT", (45, 45, 45, 55), (54, 98, 68, 60), (55, 25, 0, 35), "1+ 4+ 0: 5+", ("push", "ans"), "3+ 6+ 1+ 4+", ("sing", "two"), ("walk", "walk"), "jazz", "jazz", "jazz+"),
  ("GOODNIGHT CREW", 70, 11, MIN, "FAKIE",     "LOW CLOUD",        "ORGAN",   (40, 40, 45, 40), (54, 94, 64, 60), (45, 50, 50, 0), "0: 2+ 5+ 6*", ("hold", "hold"), "3: 0: 5+ 4+", ("hold", "lift"), ("one", "lazy"), "half", "half", "half+"),
 ]
 def q(s): return '"%s"' % s
