@@ -15,6 +15,7 @@ static volatile float lv_pk[NLM];                        /* the meters */
 enum { BD_ROLL, BD_SWEEP, BD_FULL, NBD };
 static volatile uint8_t bd_req, bd_on, bd_bars = 4;      /* kind + 1: asked for (it starts on the bar), going; how long the next one is */
 static volatile float bd_p;                              /* 0..1 */
+static volatile uint8_t bd_boom;                          /* how many have dropped: the picture's bomb */
 static uint8_t bd_len, bd_done;
 static int32_t bd_seen;
 
@@ -30,7 +31,7 @@ static void live_bar(void)                               /* a bar line has gone 
     if (lv_wait) { lv_mute = (uint8_t)((lv_mute & ~lv_wait) | (lv_next & lv_wait)); lv_wait = 0; }
     if (lv_dwait) { dr_mute = (uint8_t)((dr_mute & ~lv_dwait) | (lv_dnext & lv_dwait)); lv_dwait = 0; }
     if (bd_on && ++bd_done >= bd_len) {                  /* the drop: a crash, and all of it back */
-        bd_on = 0; bd_p = 0.0f;
+        bd_on = 0; bd_p = 0.0f; bd_boom++;
         dr_trigger(DR_XCRASH, DR_CY, 1);
         dv[DR_XCRASH].g = 0.7f; dv[DR_XCRASH].ka = 1.0f;
     }

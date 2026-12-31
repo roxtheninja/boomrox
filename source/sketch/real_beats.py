@@ -166,6 +166,7 @@ def mixdown(kindname):
     ba = rms(lp(bassline("sub", lambda b: [(0, 0, 9), (10, 0, 5)] if b % 2 == 0 else [(0, 0, 11), (12, 7, 3)], .3), 500), -22)
     V = [voice("deanna_bovee", *phrases("deanna_bovee")[2], -3), voice("alana_jordan", *phrases("alana_jordan")[0], -4)]; vo = rms(lp(sung(0, [(1, 4, V[0], 1), (4, 8, V[1], .9), (6, 4, V[0], 1)]), 2400), -26); vo = vo+verb(vo, 2.6, 2200)*1.1
     rain = lp(hp(rng.standard_normal(N), 900), 4500)*.006; return master(dr, mu, ba, vo, crackle(N, 6, .0016)+rain, 4600, 1.5, .0016, .00012, 2.6)
-OUT.mkdir(parents=True, exist_ok=True)
-for i, (k, n) in enumerate((("tape", "A-cinta.wav"), ("mpc", "B-sampler.wav"), ("cloud", "C-nube.wav"))):
-    if len(sys.argv) < 4 or sys.argv[3] == k: save(n, mixdown(k))
+if __name__ == "__main__":
+    OUT.mkdir(parents=True, exist_ok=True)
+    for i, (k, n) in enumerate((("tape", "A-cinta.wav"), ("mpc", "B-sampler.wav"), ("cloud", "C-nube.wav"))):
+        if len(sys.argv) < 4 or sys.argv[3] == k: save(n, mixdown(k))

@@ -1,21 +1,28 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* ROXTECH's drawing: flat panels, shades made of dots, glass and what is in it, molecules; all of it green on black. The sound comes first: a strip of
+/* BOOMROX's drawing: flat panels, shades made of dots, a sunset over a street. The sound comes first: a strip of
  * the screen is drawn only when something on it has changed. Each strip's picture runs twice: dry, where the calls only add up to a
  * number, and, if that number is another, for real. So a picture must not move anything of its own when dry. */
 #define RAW(r, g, b) ((uint16_t)((((uint32_t)(r) >> 3) << 11) | (((uint32_t)(g) >> 2) << 5) | ((uint32_t)(b) >> 3)))
 #undef RGB
+#undef C_BLACK
+#undef C_WHITE
+#define C_BLACK RAW(20, 9, 30)                   /* the darkest there is: a violet */
+#define C_WHITE RAW(255, 246, 226)
 #define LUM_(r, g, b) (((r) * 77 + (g) * 150 + (b) * 29) >> 8)
-#define TOXIC_(l) RAW((l) < 150 ? (l) * 60 / 150 : 60 + ((l) - 150) * 170 / 105, (l) >= 150 ? 255 : (l) * 255 / 150, (l) < 170 ? (l) * 16 / 170 : 16 + ((l) - 170) * 190 / 85)
-#define RGB(r, g, b) TOXIC_(LUM_(r, g, b))       /* whatever colour is asked for becomes the green as bright as it is */
-#define ICE RAW(215, 255, 178)
+#define DUSK_(l, a, b, x, y) ((a) + ((b) - (a)) * ((l) - (x)) / ((y) - (x)))
+#define DUSK3(l, a, b, c, d, e, f) ((l) < 38 ? DUSK_(l, a, b, 0, 38) : (l) < 85 ? DUSK_(l, b, c, 38, 85) : (l) < 125 ? DUSK_(l, c, d, 85, 125) : (l) < 175 ? DUSK_(l, d, e, 125, 175) : DUSK_(l, e, f, 175, 255))
+#define SUN_(l) RAW(DUSK3(l, 20, 58, 128, 222, 255, 255), DUSK3(l, 9, 26, 48, 82, 145, 246), DUSK3(l, 30, 72, 100, 92, 66, 226))
+#define SUN(r, g, b) SUN_(LUM_(r, g, b))         /* as bright as it is, on the way from night to noon: violet, plum, red, orange, cream */
+#define RGB(r, g, b) SUN_(LUM_(r, g, b))
+#define ICE RAW(255, 241, 214)
 #include "letters.h"
 
-static uint16_t INK, SOFT, HI, LINE, TFAINT;     /* theme() sets them; HI is the page's own green */
+static uint16_t INK, SOFT, HI, LINE, TFAINT;     /* theme() sets them; HI is the page's own colour */
 static uint16_t DIM0, DIM1;                      /* a panel that is there but not lit */
-#define DEEP RAW(9, 71, 7)                      /* where a green goes when it gets darker: not to black */
-#define NIGHT RAW(2, 21, 2)
-#define PAN0 RAW(14, 56, 10)
-#define PAN1 RAW(3, 14, 2)
+#define DEEP SUN(9, 71, 7)                      /* where a colour goes when it gets darker: not to black */
+#define NIGHT SUN(2, 21, 2)
+#define PAN0 SUN(14, 56, 10)
+#define PAN1 SUN(3, 14, 2)
 
 static uint8_t dry;
 static uint32_t sg;
@@ -123,7 +130,7 @@ static void star(int32_t x, int32_t y, uint16_t c, uint32_t t)      /* a small s
 }
 static uint16_t heat(uint32_t t)             /* 0..32: cold and deep, then electric, then ice: a value's colour says how much */
 {
-    static const uint16_t H[5] = {RAW(52, 163, 36), RAW(69, 255, 26), RAW(106, 255, 43), RAW(166, 255, 105), RAW(221, 255, 188)};
+    static const uint16_t H[5] = {SUN(52, 163, 36), SUN(69, 255, 26), SUN(106, 255, 43), SUN(166, 255, 105), SUN(221, 255, 188)};
     if (t >= 32u) return H[4];
     return mixc(H[t >> 3], H[(t >> 3) + 1u], (t & 7u) * 4u);
 }
@@ -140,55 +147,41 @@ static void blob(int32_t cx, int32_t cy, float r, int n, float k, float ph, floa
         x0 = x; y0 = y;
     }
 }
-static void topo(int32_t o, uint32_t seed)   /* a lab's squared paper, and on it the peaks of an analysis, dotted, far behind */
+static void topo(int32_t o, uint32_t seed)   /* a wall of bricks, far behind, and paint that ran down it */
 {
     if (dry) { note(seed, 77u); return; }
-    for (int32_t y = o + 11; y < (int32_t)cv_h; y += 12) for (int32_t x = 0; x < 240; x += 3) if (y >= 0) cv_pset(x, y, RAW(5, 30, 4));
-    for (int32_t x = 11; x < 240; x += 12) for (int32_t y = (o + 240) % 3; y < (int32_t)cv_h; y += 3) cv_pset(x, y, RAW(5, 30, 4));
-    for (int l = 0; l < 3; l++) {
-        int32_t was = 0;
-        for (int32_t x = 0; x < 240; x += 2) {
-            float v = 0.0f;
-            for (uint32_t k = 0; k < 4u; k++) {
-                const uint32_t q = (seed * 7u + (uint32_t)l * 5u + k + 1u) * 2654435761u;
-                const float d = ((float)x - (float)(k * 60u + (q >> 27))) * (0.10f + (float)(q >> 12 & 7u) * 0.03f);
-                v += (6.0f + (float)(q >> 20 & 31u)) / (1.0f + d * d);
-            }
-            const int32_t y = o + 76 + l * 74 - (int32_t)v;
-            for (int32_t j = x && was < y ? was : y, e = x && was > y ? was : y; j <= e; j++) if (j >= 0 && j < (int32_t)cv_h && !(j & 1)) cv_pset(x, j, RAW(12, 62, 9));
-            was = y;
-        }
+    const uint16_t c = RAW(40, 20, 52), d = RAW(66, 30, 72);
+    for (int32_t r = 0; r < 24; r++) {
+        const int32_t y = o + r * 10;
+        if (y + 10 < 0 || y >= (int32_t)cv_h) continue;
+        cv_rect(0, y, 240, 1, c);
+        for (int32_t x = r & 1 ? 2 : 14; x < 240; x += 24) cv_rect(x, y, 1, 10, c);
+    }
+    for (uint32_t k = 0; k < 6u; k++) { const uint32_t q = (seed * 7u + k + 1u) * 2654435761u; cv_rect((int32_t)(q >> 24) * 238 / 255, o + 27, 2, 10 + (int32_t)(q >> 12 & 63u), d); }
+}
+static float scr[340];                       /* room to work in (not on the stack) */
+
+/* a speaker, d high and wide, its cone lit ring by ring up to v: SYSTEM's. Its middle is left for the figure */
+static void ring(int32_t cx, int32_t cy, int32_t r, int32_t w, uint16_t c)       /* a ring, w thick */
+{
+    if (dry) { note4(cx, cy, r, w, c); return; }
+    const int32_t o2 = r * r + r, i2 = (r - w) * (r - w) + r - w;
+    for (int32_t y = -r; y <= r; y++) {
+        if ((uint32_t)(cy + y) >= cv_h) continue;
+        int32_t o = 0, i = -1;
+        while ((o + 1) * (o + 1) + y * y <= o2) o++;
+        if (r > w && y * y <= i2) { i = 0; while ((i + 1) * (i + 1) + y * y <= i2) i++; }
+        if (i < 0) cv_rect(cx - o, cy + y, 2 * o + 1, 1, c); else { cv_rect(cx - o, cy + y, o - i, 1, c); cv_rect(cx + i + 1, cy + y, o - i, 1, c); }
     }
 }
-/* ---- solids ---- */
-static uint16_t SHD[9];                      /* theme(): the dark to the light */
-static float scr[340];                       /* room to work in (not on the stack) */
-static struct { float cy, sy, cp, sp, f, d, x, y; } eye;      /* turned by, tipped by, how large, how far, where on the canvas */
-static void eye_at(float yaw, float pitch, float f, float d, float x, float y)
-{
-    eye.cy = fm_sin_turns(FRAC(yaw + 4.25f)); eye.sy = fm_sin_turns(FRAC(yaw + 4.0f)); eye.cp = fm_sin_turns(FRAC(pitch + 4.25f)); eye.sp = fm_sin_turns(FRAC(pitch + 4.0f));
-    eye.f = f; eye.d = d; eye.x = x; eye.y = y;
-}
-static void see(float x, float y, float z, float *o)      /* on the canvas, and how far */
-{
-    const float u = x * eye.cy + z * eye.sy, w = z * eye.cy - x * eye.sy, v = y * eye.cp + w * eye.sp, k = w * eye.cp - y * eye.sp + eye.d, q = eye.f / k;
-    o[0] = eye.x + u * q; o[1] = eye.y - v * q; o[2] = k;
-}
-
-/* a beaker with marks, d high and wide, filled to v: SYSTEM's. Its middle is left for the figure */
 static void beaker(int32_t x, int32_t y, int32_t d, int32_t v)      /* v 0..1000 */
 {
-    const int32_t h = d - 13, w = d - 26, x0 = x + 13, top = y + h - 3 - (h - 10) * v / 1000;
-    gr(x0 + 2, y + 3, w - 4, h - 5, RAW(3, 18, 2), RAW(9, 48, 7));
-    gr(x0 + 2, top, w - 4, y + h - 2 - top, RAW(40, 175, 22), RAW(10, 84, 8));
-    box(x0 + 2, top, w - 4, 1, ICE);
-    for (int i = 1; i < 20; i++) { const int32_t yy = y + h - 3 - (h - 10) * i / 20; box(x0 + w - 3 - (i & 1 ? 5 : 11), yy, i & 1 ? 5 : 11, 1, i * 50 <= v ? ICE : i & 1 ? LINE : TFAINT); }
-    gh(x0 + 5, y + 6, 4, h - 12, 4, RAW(24, 100, 17), RAW(8, 48, 6));      /* the light on the glass */
-    box(x0, y + 2, 2, h - 3, SOFT); box(x0 + w - 2, y + 2, 2, h - 3, SOFT); box(x0 + 2, y + h - 2, w - 4, 2, SOFT);
-    box(x0 - 4, y, w + 6, 2, ICE); box(x0 - 3, y + 2, 3, 1, SOFT);      /* its lip */
+    chip(x, y - 4, d, d - 8, SUN(14, 56, 10)); frame(x, y - 4, d, d - 8, LINE);
+    const int32_t cx = x + d / 2, cy = y + d / 2 - 8;
+    for (int i = 0; i < 5; i++) ring(cx, cy, 40 - i * 4, 3, v > (4 - i) * 200 ? (i < 1 ? RAW(255, 79, 121) : i < 2 ? RAW(255, 138, 61) : RAW(56, 198, 180)) : DIM0);
 }
 
-/* ---- the lettering: FONT_S, the titles, Chakra Petch Bold; FONT_XS, the rest, its Medium. Four shades over whatever is under them ---- */
+/* ---- the lettering: FONT_S, the titles, Fredoka Bold; FONT_XS, the rest, its SemiBold. Four shades over whatever is under them ---- */
 static uint8_t gl_ix[2][96];
 static void gl_index(void)
 {
@@ -271,14 +264,14 @@ static int32_t big_w(const char *s, int xs) { int32_t w = 0; for (; *s; s++) w +
 /* ---- the strips ---- */
 static uint32_t lk_sig[4], lk_at[4];
 static uint8_t lk_mode, lk_slow;             /* the screen in three strips or in two; the sound has little time to spare */
-static void look_begin(uint32_t h, uint32_t top)      /* the ground: black, a breath of green towards the foot of the screen */
+static void look_begin(uint32_t h, uint32_t top)      /* the ground: the night, a breath of plum towards the foot of the screen */
 {
     lcd_sync();
     cv_w = 240; cv_h = h; cv_oy = cv_y0 = 0; cv_y1 = (int32_t)h;
     uint16_t *p = cv_px;
     for (uint32_t y = 0; y < h; y++) {
-        const uint32_t s = y + top, v = s > 96u ? (s - 96u) : 0u, d = y & 1u ? 24u : 8u;      /* 0..143 -> the green 0..6 (of 63) */
-        const uint16_t c = swap16(((v * 192u / 143u + d) >> 5) << 5);
+        const uint32_t s = y + top, t = s > 96u ? (s - 96u) / 9u + (y & 1u) : 0u;
+        const uint16_t c = swap16(mixc(C_BLACK, RAW(58, 26, 72), t));
         for (uint32_t i = 0; i < 240u; i += 8u, p += 8) p[0] = p[1] = p[2] = p[3] = p[4] = p[5] = p[6] = p[7] = c;
     }
 }

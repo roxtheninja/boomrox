@@ -5,7 +5,7 @@
 #include "plat.h"
 
 #define APP_NAME "BOOMROX"
-#define APP_SPLASH_RGB RGB(110, 255, 0)
+#define APP_SPLASH_RGB RGB(255, 138, 61)
 #define APP_BLOCK 256u
 #define BPM_MIN 60
 #define BPM_MAX 200
