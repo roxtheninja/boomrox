@@ -12,7 +12,7 @@ wait 100
 expect smp 14
 expect smp_on 1
 turn K1 -4
-expect smp_level 50
+expect smp_level 54
 tap SAVE
 wait 1500
 reboot
@@ -21,10 +21,10 @@ tap ARP
 tap OCT+
 tapkey b3
 wait 100
-expect smp_level 50
+expect smp_level 54
 wait 2500
 tap ARP
-tapkey b10
+tapkey b5
 wait 100
 expect shots 1
 tap ARP

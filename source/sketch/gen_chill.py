@@ -26,7 +26,7 @@ def flick():
     y = np.zeros(int(.09*SR))
     for k in range(13): put(y, bp(nz(260), 2200, 7000)*np.exp(-np.arange(260)/55), .005+k*.0052+R.uniform(0, .001), R.uniform(.5, 1))
     return norm(y)
-y = np.zeros(int(.80*SR)); put(y, flick(), .0, .75); put(y, flick(), .24, 1.0); fl = flt(nz(int(.46*SR)), 850)*env(.46, (0, 0), (.03, 1), (.10, .55), (.46, .12)); put(y, norm(fl), .32, .85); put(y, bp(nz(int(.4*SR)), 1500, 4000)*env(.4, (0, 0), (.02, 1), (.4, 0)), .32, .05); out("lighter", room(y, .15, 3000, .15), 5200)
+y = np.zeros(int(.80*SR)); put(y, flick(), .0, .75); put(y, flick(), .24, 1.0); fl = flt(nz(int(.46*SR)), 850)*env(.46, (0, 0), (.03, 1), (.10, .55), (.46, .12)); put(y, norm(fl), .32, .42); put(y, bp(nz(int(.4*SR)), 1500, 4000)*env(.4, (0, 0), (.02, 1), (.4, 0)), .32, .05); out("lighter", room(y, .15, 3000, .15), 5200)
 # drawn in: it rises, the ember crackles, it stops short
 d = 1.0; y = norm(mouth(d, ((900, .5), (1900, 1), (3300, .7))))*env(d, (0, 0), (.15, .25), (.75, 1), (.88, .8), (.93, 0), (d, 0))
 for _ in range(26): put(y, bp(nz(200), 1500, 5000)*np.exp(-np.arange(200)/25), R.uniform(.12, .85), R.uniform(.05, .28))

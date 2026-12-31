@@ -12,7 +12,8 @@ sample is in it. All of them were cut, retuned, pressed and turned into 16-bit f
 | `tones/piano_*`, `vibes_*`, `strum_*` | VCSL: Knight upright piano, vibraphone, Strumstick | Versilian Studios | CC0 1.0 |
 | `tones/bass_*` | Meatbass, a double bass played with the fingers | Karoryfer Samples | CC0 1.0 |
 | `fx/northwind`, `thesun`, `stronger`, `traveler`, `warmcloak` (`gen_voices.py`) | voice-zero: Alana Jordan and Alan Davis Drake reading "The North Wind and the Sun" for LibriVox | the readers; collected by owentyme (https://github.com/owentyme/voice-zero) | public domain, CC0 1.0 |
-| the other `fx/` (`gen_sounds.py`) | sines and noise | BOOMROX | GPL-3.0-only |
+| `fx/aah`, `fx/stab` (`gen_chill.py`) | our own `tones/aah_*` and `tones/wurli_*` (Greg Sullivan, above) | BOOMROX | as their sources |
+| the other `fx/` (`gen_sounds.py`, `gen_chill.py`) | sines and noise | BOOMROX | GPL-3.0-only |
 
 ## Ideas
 
