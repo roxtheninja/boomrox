@@ -4,9 +4,9 @@
 #define NBASSX (NBASSL + NBU)                    /* the factory lines, then yours */
 #define BU_STEPS 32
 #define BU_NONE 127
-enum { BF_ACC = 1, BF_SLIDE = 2 };
+enum { BF_ACC = 1, BF_SLIDE = 2, BF_RAW = 4 };   /* RAW: a note from outside the scale, kept as it was played */
 #define BNOTE(k) ((int32_t)((k) & 255) - 24)      /* a note: semitones from the root of the key, -24..24 */
-#define BFLAG(k) ((uint32_t)(k) >> 8 & 3u)
+#define BFLAG(k) ((uint32_t)(k) >> 8 & 7u)
 #define BKEY(n, f) (((n) + 24) | (int32_t)(f) << 8)
 static ptk_t bul[NBU];
 static volatile uint8_t bu_fix;                  /* a bit a line: it stays in the key instead of following the pads */
@@ -37,7 +37,7 @@ typedef struct { struct { uint8_t at, len, nf; } e[PT_EV]; uint8_t bars, org; } 
 static void bl_pack(bsv_t *o, const ptk_t *t)
 {
     memset(o, 0, sizeof *o);
-    for (int i = 0; i < PT_EV; i++) if (t->e[i].len) { o->e[i].at = t->e[i].at; o->e[i].len = t->e[i].len; o->e[i].nf = (uint8_t)((uint32_t)(t->e[i].key & 63) | BFLAG(t->e[i].key) << 6); }
+    for (int i = 0; i < PT_EV; i++) if (t->e[i].len) { o->e[i].at = t->e[i].at; o->e[i].len = t->e[i].len; o->e[i].nf = (uint8_t)((uint32_t)(t->e[i].key & 63) | (BFLAG(t->e[i].key) & 3u) << 6); }
     o->bars = t->bars; o->org = t->x[0];
 }
 static void bl_unpack(ptk_t *t, const bsv_t *o)

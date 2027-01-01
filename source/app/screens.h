@@ -473,8 +473,8 @@ static SMALL void draw_loop(int e_)                /* its chords, each as long a
             box(x, 44, w, ac ? 3 : 1, on || ac ? ICE : HI);
             if (part) continue;
             char q[16];
-            const int fr = (e->key >> 8 & 31) == CH_FREE;
-            if (bs) { q[0] = 0; cat(q, NOTEF[((BNOTE(e->key) + sc_root + 26) % 12 + 12) % 12]); }
+            const int fr = IS_FREE(e->key);
+            if (bs) { q[0] = 0; cat(q, (key_scale ? NOTEF : NOTE12)[((BNOTE(e->key) + sc_root + 26) % 12 + 12) % 12]); }
             else chord_name(q, e->key & 255, fr ? (int32_t)CH_OPEN | (e->key >> 8 & 96) : e->key >> 8 & 127);
             const int r = q[1] == '#' || q[1] == 'b' ? 2 : 1;
             if ((fr && !bs) || ps_w(&FONT_XS, q) > w - 4) q[r] = 0;
@@ -570,15 +570,36 @@ static SMALL void draw_take(int32_t o)
     }
     if (snd >= 0) {                          /* its name, large; the bass's with its octave */
         int two;
-        if (bs) { q[0] = 0; cat(q, NOTEF[snd % 12]); two = q[1] != 0; num(q + 1 + two, snd / 12 - 1); }
-        else { const int fr = (snd >> 8 & 31) == CH_FREE; chord_name(q, snd & 255, fr ? (int32_t)CH_OPEN | (snd >> 8 & 96) : snd >> 8 & 127); two = q[1] == '#' || q[1] == 'b'; if (fr) q[1 + two] = 0; }
+        if (bs) { q[0] = 0; cat(q, (key_scale ? NOTEF : NOTE12)[snd % 12]); two = q[1] != 0; num(q + 1 + two, snd / 12 - 1); }
+        else { const int fr = IS_FREE(snd); chord_name(q, snd & 255, fr ? (int32_t)CH_OPEN | (snd >> 8 & 96) : snd >> 8 & 127); two = q[1] == '#' || q[1] == 'b'; if (fr) q[1 + two] = 0; }
         for (int k = 0; k < 2; k++) (void)big_text(8 - k, 95 - k, q, 0, k ? C_WHITE : C_BLACK);
     } else if (pt_on(e) == 1) { if (plat_ms() % 800u < 560u) { chip(28, 82, 184, 17, HI); center(28, 84, 184, &FONT_S, bs ? "PLAY YOUR FIRST NOTE" : "PLAY THE FIRST SOUND", C_BLACK); } }
     else if (!pt_count(e)) { chip(70, 82, 100, 17, HI); center(70, 84, 100, &FONT_S, "PRESS REC", C_BLACK); }
     if (bs) ps_right(234, 105, &FONT_XS, BSN[bs_snd], C_WHITE);
+    if (!key_scale) {                        /* the keys, as a piano: the ones in the scale lit, its root the most */
+        const uint32_t in = piano_lit();
+        uint32_t on = 0;
+        if (snd >= 0 && bs) on = 1u << piano_of(snd - 12 * bass_oct + 24);
+        else if (snd >= 0) { int8_t iv[6]; const int c = IS_FREE(snd) ? ch_notes(snd, iv) : 1; for (int i = 0; i < c; i++) on |= 1u << piano_of(scale_note(snd & 255) + ch_acc(snd) + (i ? iv[i] : 0)); }
+        for (int black = 0; black < 2; black++)
+            for (int p = 0, w = 0; p < 27; p++) {
+                const int pc = (p + 5) % 12, bk = 0x54A >> pc & 1, hit = on >> p & 1u, sc = in >> p & 1u, rt = pc == (sc_root + 2) % 12;
+                const int32_t x = 4 + w * 232 / 16;
+                if (!bk) w++;
+                if (bk != black) continue;
+                if (!bk) {
+                    chip(x, 120, 13, 23, hit ? C_WHITE : rt ? mixc(NIGHT, HI, 24) : sc ? mixc(NIGHT, HI, 11) : PAN0);
+                    center(x, 133, 13, &FONT_XS, NOTE12[pc], hit ? C_BLACK : rt ? C_WHITE : sc ? SUN(173, 255, 120) : TFAINT);
+                } else {
+                    box(x - 6, 119, 11, 13, C_BLACK);
+                    chip(x - 5, 120, 9, 11, hit ? C_WHITE : rt ? HI : sc ? mixc(NIGHT, HI, 17) : DIM0);
+                    box(x - 2, 125, 3, 2, hit ? C_BLACK : sc ? ICE : LINE);
+                }
+            }
+    } else
     for (int i = 0; i < 16; i++) {           /* the keys */
         const int32_t x = 4 + i * 232 / 16, d = i + 2;
-        const int rt = d % 7 == 0, on = bs ? snd >= 0 && snd == bass_key(i) : snd >= 0 && ((snd & 255) == d || ((snd >> 8 & 31) == CH_FREE && d > (snd & 255) && (snd >> (15 + d - (snd & 255)) & 1)));
+        const int rt = d % 7 == 0, on = bs ? snd >= 0 && snd == bass_key(i) : snd >= 0 && ((snd & 255) == d || (IS_FREE(snd) && d > (snd & 255) && (snd >> (15 + d - (snd & 255)) & 1)));
         chip(x, 120, 13, 23, on ? C_WHITE : rt ? mixc(NIGHT, HI, 22) : PAN0);
         box(x + 1, 140, 11, 2, on ? HI : rt ? ICE : LINE);
         chord_name(q, d, (int32_t)CH_OPEN | (bs ? 0 : acc > 0 ? 32 : acc < 0 ? 64 : 0));
@@ -807,8 +828,9 @@ static SMALL void draw_eng_strip(int e)
     const char *a = A[e][e != E_PAD && (eng_steps >> e & 1u)], *b = B[e];
     const int loop = e == E_PAD || (e == E_BASS && !(eng_steps >> e & 1u)), rc = pt_on(e);
     if (loop) {                              /* PADS and BASS: what REC does next */
-        a = rc == 1 ? "THE LOOP STARTS WITH IT   REC: CANCEL" : rc ? "REC AGAIN: IT LOOPS   11: START OVER" : pt_count(e) ? "REC: NEW LOOP   11: CLEAR" : e == E_PAD ? "REC, PLAY, REC: IT LOOPS" : "REC, PLAY NOTES, REC: IT LOOPS";
-        b = e == E_BASS ? (rc ? "HOLD 5: ACCENT  6: SLIDE  7 8: OCTAVE" : "1-4: SOUND  5-8: HOLD  SEL+PLAY: IDEAS") : rc ? "BLACK 1-8: COLOUR   9: CHORDS/NOTES" : "1-8: COLOUR  9: NOTES  SEL+PLAY: DICE";
+        a = rc == 1 ? "THE LOOP STARTS WITH IT   REC: CANCEL" : rc ? "REC AGAIN: IT LOOPS   SEL+REC: OVER" : pt_count(e) ? "REC: NEW LOOP   SEL+REC: CLEAR" : e == E_PAD ? "REC, PLAY, REC: IT LOOPS" : "REC, PLAY NOTES, REC: IT LOOPS";
+        if (!key_scale) b = rc ? "ALL THE KEYS PLAY   SEL+10: HOLD" : e == E_BASS ? "SEL+BLACK: SOUND...  SEL+PLAY: IDEAS" : "SEL+BLACK: COLOUR... SEL+PLAY: DICE";
+        else b = e == E_BASS ? (rc ? "HOLD 5: ACCENT  6: SLIDE  7 8: OCTAVE" : "1-4: SOUND  5-8: HOLD  SEL+PLAY: IDEAS") : rc ? "BLACK 1-8: COLOUR   9: CHORDS/NOTES" : "1-8: COLOUR  9: NOTES  SEL+PLAY: DICE";
     }
     hint(6, 2, a);
     hint(6, 12, b);
@@ -830,6 +852,8 @@ static SMALL void draw_drum_strip(void)            /* the sound in hand, the pat
     ps_text(6, 21, &FONT_XS, t, dr_swing ? HI : SOFT);
     t[0] = 0; cat(t, "LEN "); num(t + 4, dpat[dr_next][k].len);
     ps_text(62, 21, &FONT_XS, t, dpat[dr_next][k].len < DR_STEPS ? HI : SOFT);
+    t[0] = 0; cat(t, "FX "); cat(t, DFN[dr_fx]);
+    ps_text(104, 21, &FONT_XS, t, dr_fx ? HI : SOFT);
 }
 static SMALL void draw_live_strip(void)            /* the tempo, large */
 {
@@ -864,9 +888,10 @@ static SMALL void draw_foot(int32_t o)
     else if (ui.page == PG_DRUM) draw_drum_strip();
     else if (ui.page == PG_LIVE) draw_live_strip();
     else if (ui.page == PG_SMP) {
-        hint(6, 2, "BLACK: SAMPLE    WHITE: IN KEY");
+        hint(6, 2, "BLACK: SAMPLE    WHITE: ITS NOTE");
         hint(6, 12, "OCT: THE OTHER 11   REC: RECORD");
         ps_text(6, 21, &FONT_S, SHOTS[ui.smp].name, HI);
+        { char t[24] = "NOTE: "; note_text(t + 6, smp_note[ui.smp]); ps_right(234, 23, &FONT_XS, t, smp_note[ui.smp] ? HI : SOFT); }
     } else if (ui.page == PG_SEQ) {
         hint(6, 2, "WHITE: A B C D OF EACH ENGINE");
         hint(6, 12, "BLACK 1-4: ALL   5-8: COPY TO");

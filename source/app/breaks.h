@@ -27,13 +27,63 @@ static int brk_auto(void)
 
 static void bt_cell(btk_t *t, uint32_t p, uint16_t keep, uint16_t put) { t->c[p] = (uint16_t)((t->c[p] & keep) | put); }
 
+/* The loop at the song's tempo and at its own pitch. The head runs at the pitch's speed; where the song's time says it should be goes at another. While the two are close
+ * nothing is done: that is the record as it is. When they have drifted apart it jumps to where the sound is most like what it was about to read, near
+ * the right place, and the two cross in ten milliseconds. hard: it goes exactly there (1: with the same crossing; 2: at once) */
+#define BH_X 220
+#define BH_L 40                                  /* what is compared: every third sample of so many */
+static float brk_head(float tgt, float r, float fit, int dir, int hard)      /* fit: how fast tgt goes */
+{
+    static float p, q; static int32_t left; static float qr;
+    const float len = (float)brk_len;
+    if (hard > 1) { p = tgt; left = 0; }
+    else if (hard) { q = p; qr = r * (float)dir; p = tgt; left = BH_X; }
+    else if (!left) {
+        float d = (p - tgt) * (float)dir;
+        while (d > 0.5f * len) d -= len;
+        while (d < -0.5f * len) d += len;
+        const float away = fm_fabsf(r / fit - 1.0f), most = SR * brk_rate * (0.012f + 0.016f * (away > 1.0f ? 1.0f : away));
+        if (d > most || d < -most) {             /* past it by so much: as much behind, so that it lasts */
+            const int32_t n = (int32_t)brk_len, at = (int32_t)(p + 2.0f * len) % n, mid = (int32_t)(tgt + 2.0f * len - (d > 0.0f ? 0.5f : -0.5f) * most * (float)dir) % n, w = (int32_t)(most * 0.5f);
+            int32_t ref[BH_L], best = 0;
+            float top = -1e30f;
+            for (int i = 0; i < BH_L; i++) ref[i] = brk_pcm[(at + i * 3) % n] >> 2;
+            for (int pass = 0; pass < 2; pass++) {
+                const int32_t mid_ = best;
+                const int32_t wide = w > 42 ? w / 14 : 3, step = pass ? 1 : wide, lo = pass ? mid_ - wide : -w, hi = pass ? mid_ + wide : w;
+                for (int32_t o = lo; o <= hi; o += step) {
+                    float c = 0.0f, e = 1000.0f;
+                    int32_t k = (mid + o + 2 * n) % n;
+                    for (int i = 0; i < BH_L; i++) { const float v = (float)(brk_pcm[k] >> 2); c += v * (float)ref[i]; e += v * v; if ((k += 3) >= n) k -= n; }
+                    const float m = c * fm_fabsf(c) / e;
+                    if (m > top) { top = m; best = o; }
+                }
+            }
+            q = p; qr = r * (float)dir; p = (float)((mid + best + 2 * n) % n) + (p - (float)(int32_t)p); left = BH_X;
+        }
+    }
+    while (p >= len) p -= len;
+    while (p < 0.0f) p += len;
+    float x = brk_at(p);
+    p += r * (float)dir;
+    if (left) {
+        while (q >= len) q -= len;
+        while (q < 0.0f) q += len;
+        const float w = (float)left * (1.0f / (float)BH_X);
+        x += (brk_at(q) - x) * w;
+        q += qr; left--;
+    }
+    return x;
+}
+
 static float break_frame(float spb)
 {
-    static uint32_t seen = ~0u, until, now, prev, roll_t, half_t;
+    static uint32_t seen = ~0u, until, now, roll_t, half_t;
     static int8_t was_h = -1, pend = -1, hand = -1, seq = -1, src_was = -1, tail = -1;      /* tail: the chop that is going away */
-    static uint8_t now_rev, prev_rev, roll_was, half_was, open_ = 1, glitch;
+    static uint8_t now_rev, roll_was, half_was, open_ = 1, glitch;
     static float env = 1.0f, skew, last, res, roll_p, half_p, ra = 1.0f, pr = 1.0f, og = 1.0f, rel = 1.0f;
     static int8_t tr_was = 99;
+    static uint8_t hd_on;                        /* who had the head in the sample before: another one begins at its own place */
     const uint32_t len = brk_len, n16 = brk_n16, clock = (uint32_t)(song >> 32);
     const float cell = (float)len / 16.0f, src = (float)len / (float)n16;       /* a key's slice; a sixteenth */
     const float x = (float)(uint32_t)(song >> 8 & 0xFFFFFFu) / 16777216.0f * spb;
@@ -126,7 +176,6 @@ static float break_frame(float spb)
     ra = pr * brk_rate;                          /* pr: its pitch; ra: its samples to one of ours */
     if (step_new) {                              /* the loop goes on under it all */
         const uint32_t s = (clock + brk_off) % n16;
-        prev = now % n16; prev_rev = now_rev;
         now = vary_pick(s, n16, pads >> KP_RND & 1u ? 100u : st.vary); now_rev = vary_rev;
         if (rev) { now ^= 1u; now_rev ^= 1u; }
         open_ = !btk.only;
@@ -148,6 +197,7 @@ static float break_frame(float spb)
     half_was = (uint8_t)half;
 
     float b;
+    if (roll || (half && !k)) hd_on = 0;
     if (roll) {                                  /* the same start, again and again */
         static const float PART[5] = {1.0f, 2.0f, 1.0f, 0.5f, 0.25f};
         const float part = spb * PART[roll], y0 = (float)roll_t, y = y0 - (float)(int)(y0 / part) * part;
@@ -172,14 +222,21 @@ static float break_frame(float spb)
         }
         const float r = k_ra * ra * (half ? 0.5f : 1.0f), y = at * r, g = fm_clampf(at / 32.0f, 0.0f, 1.0f);
         brk_ph = (uint8_t)(fm_clampf(at / out, 0.0f, 1.0f) * 255.0f);
-        if (chop) {                              /* the record goes on from there, past the slice and round again */
-            float p = back ? start + cell - y : start + y;
+        if (chop) {                              /* the record goes on from there, past the slice and round again, in the song's time */
+            const float fit = src / spb * (half ? 0.5f : 1.0f), y2 = at * fit;
+            float p = back ? start + cell - y2 : start + y2;
             while (p >= (float)len) p -= (float)len;
             while (p < 0.0f) p += (float)len;
-            b = brk_at(p) * rel;
+            b = brk_head(p, r, fit, back ? -1 : 1, held_pos < 1.0f ? 2 : hd_on != 1 + back) * rel;
+            hd_on = (uint8_t)(1 + back);
         } else
         if (k->mode == KM_ONESHOT) b = y < lsrc ? brk_at(back ? start + lsrc - y : start + y) * fm_clampf((lsrc - y) / 64.0f, 0.0f, 1.0f) : 0.0f;
-        else {
+        else if (L >= 1.0f) {                    /* round and round its piece, as long as the song's time says */
+            const float fit = lsrc / out, y2 = at * fit;
+            static float a_was;
+            b = brk_head(back ? start + lsrc - y2 : start + y2, r, fit, back ? -1 : 1, held_pos < 1.0f ? 2 : hd_on != 3 + back || (at < a_was && k->mode != KM_PINGPONG));
+            a_was = at; hd_on = (uint8_t)(3 + back);
+        } else {
             b = read_way(start, lsrc, y, back);
             const float left = out - at;
             if (left < 32.0f && held_pos + 33.0f > out) b *= fm_clampf(left / 32.0f, 0.0f, 1.0f);
@@ -200,19 +257,10 @@ static float break_frame(float spb)
         const uint32_t at = now % n16;
         brk_src = (uint8_t)at; brk_key = (uint8_t)(at * 16u / n16);
         brk_ph = (uint8_t)((n16 > 16u ? (float)(at & 1u) * 0.5f + x / spb * 0.5f : x / spb) * 255.0f);
-        const float ps = pr > 1.0f ? src : src * pr;                /* higher: its own sixteenth, sooner over, and its end held while it fades; never the next hit */
-        if (!now_rev && !prev_rev) {            /* notes that ring: an eighth at a time, so that a change of tempo is mended half as often, and softly */
-            const uint32_t odd = at & 1u, e0 = at - odd;
-            const float xx = x + (float)odd * spb;
-            b = read_way((float)e0 * src, 2.0f * ps, xx * ra, 0);
-            if (xx < 160.0f) { const float w = xx / 160.0f; b = b * w + read_way((float)(prev % n16 & ~1u) * src, 2.0f * ps, (2.0f * spb + xx) * ra, 0) * (1.0f - w); }
-        } else {
-        b = read_way((float)at * src, ps, x * ra, now_rev);
-        if (x < 36.0f) {                         /* crossfade from the sixteenth before; the hits begin 40 samples in, whole (tools/grid_breaks.py) */
-            const float w = x / 36.0f;
-            b = b * w + read_way((float)(prev % n16) * src, ps, (spb + x) * ra, prev_rev) * (1.0f - w);
-        }
-        }
+        static uint32_t at_was;
+        const float fit = src / spb;
+        b = brk_head(((float)at + (now_rev ? 1.0f - x / spb : x / spb)) * src, ra, fit, now_rev ? -1 : 1, hd_on != 5 + now_rev || (at != at_was && at != (at_was + 1u) % n16));
+        at_was = at; hd_on = (uint8_t)(5 + now_rev);
         og += ((open_ ? 1.0f : 0.0f) - og) * 0.02f;
         b *= og;
     }

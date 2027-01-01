@@ -153,6 +153,7 @@ static const song_t SONG[NSONG] = {      /* written by sketch/gen_songs.py */
       {"X...............X...............", "", "", "", "", "", "", ""}}},
 };
 #undef K
+static const uint8_t SONG_DF[NSONG] = {DF_TAPE, DF_KNOCK, DF_ROOM, DF_SAMPLER, DF_SAMPLER, DF_KNOCK, DF_TAPE, DF_CLEAN, DF_ROOM, DF_KNOCK, DF_SAMPLER, DF_ROOM};      /* what its drums go through */
 static uint8_t song_of = NSONG;              /* the one a new project began with */
 static const char *song_name(uint32_t k) { return k < NSONG ? SONG[k].name : "EMPTY"; }
 
@@ -212,7 +213,7 @@ static SMALL void song_put(uint32_t k)       /* over the defaults, stopped */
             for (int j = 0; j < NDR; j++) dr_parse(&dpat[v][j], s->dr[v][j]);
             vdr[v] = (uint8_t)v; vbs[v] = (uint8_t)(NBASSL + v);
         }
-        dr_kit(s->kit); lofi_set(s->lofi);
+        dr_kit(s->kit); dr_fx = SONG_DF[k]; lofi_set(s->lofi);
         loop_bars = 16; loop_org = 0;
         for (int i = 0; i < 3; i++)
             if (s->sm[i].bar) { __typeof__(loop[0]) *const e = &loop[(s->sm[i].bar - 1) * 16 + s->sm[i].step]; e->shot = (int8_t)(s->sm[i].k - 1); e->tr = s->sm[i].tr; loop_n++; }

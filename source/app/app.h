@@ -10,7 +10,7 @@
 #define BPM_MIN 60
 #define BPM_MAX 200
 #define APP_BIG_FONT FONT_M               /* the platform's own screens: the smaller of its two big faces */
-#define APP_VERSION "0.2.0"
+#define APP_VERSION "0.3.0"
 #define APP_SPLASH                        /* a plain screen until the app's own intro, which has sound */
 void app_splash(void);
 

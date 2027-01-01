@@ -1,0 +1,152 @@
+# PADS and BASS as a piano: every key, white or black, is its own note, is written by REC and comes back; SEL + black does the rest.
+# ARP: a sample keeps its note. DRUMS: what they go through. All of it is saved
+wait 2500
+expect bare 1
+expect piano 1
+expect root 0
+# BASS in D minor: B (next to Bb, and not of it), G# and F, each as it is
+tap HOME
+tap HOME
+tap HOME
+tap HOME
+expect page 7
+key w3 down
+wait 200
+expect bass_nt 35
+key w3 up
+key b1 down
+wait 200
+expect bass_nt 32
+shot piano-bass
+key b1 up
+key w0 down
+wait 200
+expect bass_nt 29
+key w0 up
+# the sound is with SEL, and no note is heard
+press SEL
+tapkey b1
+release SEL
+expect bs_snd 1
+# REC: F#, B, C#
+tap REC
+key b0 down
+wait 373
+key b0 up
+key w3 down
+wait 373
+key w3 up
+key b3 down
+wait 373
+key b3 up
+tap REC
+expect bl_n 3
+expect bl_nt0 -8
+expect bl_nt1 -3
+expect bl_nt2 -1
+wait 1100
+# PADS: a chord on every key
+tap PLAY
+wait 200
+tap HOME
+tap HOME
+tap HOME
+tap HOME
+expect page 1
+press SEL
+tapkey b7
+release SEL
+expect ltype 22
+key b1 down
+wait 200
+expect pad_low 56
+shot piano-pads
+key b1 up
+key w0 down
+wait 200
+expect pad_low 53
+key w0 up
+# five fingers, from C to B
+press SEL
+tapkey b8
+release SEL
+expect pad_free 1
+key w4 down
+wait 120
+key b4 down
+wait 120
+key w6 down
+wait 300
+expect pad_low 60
+expect gates 3
+key w4 up
+key b4 up
+key w6 up
+wait 300
+# in G, whose root is over the first keys: its F still is an F
+tap SEQ
+turn ALGO 5
+tap SEQ
+expect root 5
+key w0 down
+wait 200
+expect pad_low 53
+key w0 up
+key w1 down
+wait 200
+expect pad_low 55
+key w1 up
+# the keys in the scale, and back
+tap SEQ
+tapkey w4
+tapkey b9
+expect key_scale 1
+tapkey b9
+expect key_scale 0
+tap SEQ
+# ARP
+tap ARP
+tapkey b1
+tapkey w7
+expect smp_note 3
+wait 1500
+tapkey b1
+expect smp_note 3
+shot piano-arp
+press SEL
+tapkey b2
+release SEL
+expect smp_note 0
+tapkey b1
+tap ARP
+# DRUMS
+press SEL
+tap HOME
+release SEL
+tap HOME
+expect dr_page 1
+expect dr_fx 0
+press SEL
+tapkey b8
+release SEL
+expect dr_fx 1
+press SEL
+turn ALGO 1
+release SEL
+expect dr_fx 2
+press SEL
+turn PRESET 1
+release SEL
+expect dr_kick_kit 1
+shot piano-drums
+tap SAVE
+wait 900
+reboot
+wait 2500
+expect dr_fx 2
+expect key_scale 0
+expect bl_nt0 -8
+tap ARP
+tapkey b1
+expect smp_note 3
+expect leg_fit 0

@@ -41,7 +41,7 @@ static uint32_t crc_add(uint32_t c, const uint8_t *p, uint32_t n)
     return c;
 }
 #define NALL NBREAKS                         /* one scene a loop */
-enum { CH_M7, CH_SCALE = 14, CH_TRIAD, CH_9TH, CH_ADD9, CH_SUS2, CH_SUS4, CH_6TH, CH_OPEN, CH_NOTE, CH_CLUST, NCHTYPES, CH_FREE = 31 };        /* m7: where every scene starts */
+enum { CH_M7, CH_SCALE = 14, CH_TRIAD, CH_9TH, CH_ADD9, CH_SUS2, CH_SUS4, CH_6TH, CH_OPEN, CH_NOTE, CH_CLUST, NCHTYPES, CH_KEYS = 30, CH_FREE };        /* m7: where every scene starts */
 
 typedef struct {
     int8_t prog[NSTEPS];                     /* chord degree of each step, -1 empty */
@@ -310,7 +310,9 @@ static int32_t sc_deg(int32_t semi)              /* the degree at, or just under
 /* a chord's key: degree | type << 8; bits 5 and 6 of the type: sharp, flat (a semitone up or down) */
 #define CH_SHARP (32 << 8)
 #define CH_FLAT (64 << 8)
-static int32_t ch_acc(int32_t key) { return key & CH_SHARP ? 1 : key & CH_FLAT ? -1 : 0; }
+#define CH_LOW (128 << 8)                    /* an octave down: the piano's first keys, under the root of some songs */
+#define IS_FREE(key) (((key) >> 8 & 31) >= CH_KEYS)      /* the fingers' own notes: of the scale (CH_FREE), or a piano's (CH_KEYS) */
+static int32_t ch_acc(int32_t key) { return (key & CH_SHARP ? 1 : key & CH_FLAT ? -1 : 0) - (key & CH_LOW ? 12 : 0); }
 static int32_t scale_note(int32_t deg) { return 50 + (sc_root > 6 ? sc_root - 12 : sc_root) + sc_semi(deg); }
 
 static const struct { const char *name; uint8_t n; int8_t iv[5]; } CHTYPE[NCHTYPES] = {
@@ -333,13 +335,13 @@ static int32_t ch_iv(int32_t deg, int32_t type, int32_t n)
     if (type > CH_SCALE) return sc_semi(deg + DIA[type - CH_TRIAD][n]) - sc_semi(deg);
     return CHTYPE[type].iv[n];
 }
-/* a chord's notes, semitones over its root. CH_FREE: the degrees held over the lowest, a bit each from 16 up */
+/* a chord's notes, semitones over its root. CH_FREE: the degrees held over the lowest, a bit each from 16 up; CH_KEYS: the semitones */
 static int ch_notes(int32_t key, int8_t *iv)
 {
     const int32_t deg = key & 255, type = key >> 8 & 31;
-    if (type != CH_FREE) { const int t = type < NCHTYPES ? type : CH_SCALE; for (int i = 0; i < CHTYPE[t].n; i++) iv[i] = (int8_t)ch_iv(deg, t, i); return CHTYPE[t].n; }
+    if (type < CH_KEYS) { const int t = type < NCHTYPES ? type : CH_SCALE; for (int i = 0; i < CHTYPE[t].n; i++) iv[i] = (int8_t)ch_iv(deg, t, i); return CHTYPE[t].n; }
     int n = 1; iv[0] = 0;
-    for (int b = 0; b < 15 && n < 5; b++) if (key >> (16 + b) & 1) iv[n++] = (int8_t)(sc_semi(deg + b + 1) - sc_semi(deg));
+    for (int b = 0; b < 15 && n < 5; b++) if (key >> (16 + b) & 1) iv[n++] = (int8_t)(type == CH_KEYS ? b + 1 : sc_semi(deg + b + 1) - sc_semi(deg));
     return n;
 }
 
@@ -351,7 +353,7 @@ static void chord_on(int32_t key, uint8_t pad, int layer, int keep, uint32_t dic
 {
     v_new = 1;
     int8_t civ[6];
-    const int cn = key >= 0 ? ch_notes(key, civ) : 0, fr = key >= 0 && (key >> 8 & 31) == CH_FREE;
+    const int cn = key >= 0 ? ch_notes(key, civ) : 0, fr = key >= 0 && IS_FREE(key);
     uint8_t has = 0;
     if (!layer) {
         for (int i = 0; i < NVOICES; i++) {
@@ -622,7 +624,7 @@ static float bass_voice(float spb)
             left = 0;
             if (h != BU_NONE) {
                 const uint8_t fl = bs_hfl;
-                const int32_t hr = own ? root : BS_LOW + (scale_note(0) - BS_LOW) % 12 + 12 * bass_oct, m = own && bacc ? hr + h : bs_in(hr + h);      /* the key says its note: only over a line of yours that follows the pads it moves with them */
+                const int32_t hr = own ? root : BS_LOW + (scale_note(0) - BS_LOW) % 12 + 12 * bass_oct, m = (own && bacc) || (fl & BF_RAW) ? hr + h : bs_in(hr + h);      /* the key says its note: only over a line of yours that follows the pads it moves with them */
                 bnt = m;
                 bpc = (m % 12 + 12) % 12;
                 to = 440.0f * fm_exp2f((float)(m - 69) / 12.0f) / SR;
@@ -673,7 +675,7 @@ static float bass_voice(float spb)
                     const uint32_t len = v->len, nx = (row + len) % nn, fl = BFLAG(v->key);
                     int tie = 0;                              /* held into a slide */
                     for (int i = 0; i < PT_EV; i++) tie |= u->e[i].len && u->e[i].at == nx && (BFLAG(u->e[i].key) & BF_SLIDE);
-                    const int32_t nt = BNOTE(v->key), m = bs_tr(bacc ? root + nt : bs_in(root + nt), tr);     /* over a chord from outside the scale: as written */
+                    const int32_t nt = BNOTE(v->key), m = bs_tr(bacc || (fl & BF_RAW) ? root + nt : bs_in(root + nt), tr);     /* over a chord from outside the scale: as written */
                     bpc = (m % 12 + 12) % 12; bnt = m;
                     to = 440.0f * fm_exp2f((float)(m - 69) / 12.0f) / SR;
                     acc = (int)(fl & BF_ACC);
@@ -733,7 +735,9 @@ static float bass_frame(float spb)
  * a low-pass, above a high-pass */
 enum { SP_LEVEL, SP_TUNE, SP_LEN, SP_FILT, NSP };
 static volatile uint8_t smpp[NSHOTS][NSP];
-static void smp_reset(int i) { smpp[i][SP_LEVEL] = 70; smpp[i][SP_TUNE] = 50; smpp[i][SP_LEN] = 100; smpp[i][SP_FILT] = 50; }
+static volatile int8_t smp_note[NSHOTS];          /* the note each is played at, semitones from as it was recorded: the last white key it was given */
+static void shot_go(int k) { shot_tr = smp_note[k]; st.shot = (int8_t)k; }
+static void smp_reset(int i) { smp_note[i] = 0; smpp[i][SP_LEVEL] = 70; smpp[i][SP_TUNE] = 50; smpp[i][SP_LEN] = 100; smpp[i][SP_FILT] = 50; }
 static struct { const uint8_t *d; uint32_t n; adpcm_t ad; float a, b, c, e, g, fade, ph, inc, env, k, fk, z[2]; uint8_t i, tick; int8_t tr, mode; float o; } sh[NSHOTV];
 #define SBANK 11u                                 /* the black keys: two banks of eleven */
 static uint32_t sh_next;
@@ -951,6 +955,7 @@ static float free16;                         /* the effects' clock while stopped
 /* one stereo frame at 22050 Hz */
 
 #include "drums.h"
+#include "drfx.h"
 #include "live.h"
 #include "lofi.h"
 #include "layers.h"
@@ -1126,6 +1131,7 @@ static void engine_frame(float *outl, float *outr)
     fx_ramp();
     fx_time(t16);
     float bl = b, br = b, gl = dk + drl, gr = dk + drr;
+    dr_press(&gl, &gr);
     mod_run(MB_BREAK, &bl, &br); mod_run(MB_BASS, &ql, &qr); mod_run(MB_DRUM, &gl, &gr);
     float lyr[5] = {0.0f};                   /* LAYERS: a track like the others, before the reverb and the kick's gap */
     {

@@ -1,5 +1,6 @@
 # LAYERS: ENV; SELECT or white 1-4 choose one, two sets of knobs, 13-16 mute; its channel in the mixer; saved with the project; an empty one has none
 wait 2500
+expect in_scale 1
 expect song_1 1
 expect layer_0 45
 tap PLAY

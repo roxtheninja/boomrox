@@ -1,9 +1,10 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 /* BOOMROX: LOOPS and SYNTH under the fingers. What is played is what REC keeps, with its length; there is nothing to program.
  *   LOOPS  white: the slices (held, they loop; K1-K4 are that key's). black 1-10: rolls, reverse, glitch ... while held. 11: erase
- *   SYNTH  white: a chord each, or your own chord, a note a finger. black 1-8: the chord's colour. 9: chords / notes. 10: hold. 11: clear, and back.
+ *   SYNTH  the keys are a piano's: a chord each, or your own, a note a finger. SEL + black 1-8: the chord's colour. 9: chords / notes. 10: hold. 11: clear, and back.
  *          REC waits for the first chord; REC again closes the loop, 1 to 16 bars. SEL + PLAY makes a sequence up, SEL + ARP brings the ones before
- *   BASS   white: a note each, always in the scale. black 1-4: the sound. 5 accent, 6 slide, 7 and 8 an octave down and up, while held.
+ *          KEYS: SCALE (SEQ, black 10) has the white ones in the scale and the black ones do that without SEL
+ *   BASS   a piano too. SEL + black 1-4: the sound. 5 accent, 6 slide, 7 and 8 an octave down and up, while held.
  *          9: stay in the key / follow the pads. 10: hold. 11: clear. REC, SEL + PLAY and SEL + ARP as in PADS */
 static const char *const KPN[NKP] = {"ROLL 1/8", "ROLL 1/16", "ROLL 1/32", "REVERSE", "GLITCH", "HALF SPEED", "TAPE STOP", "GATE", "RANDOM", "DUB"};
 static const uint8_t COL[8] = {CH_9TH, CH_SCALE, CH_6TH, CH_ADD9, CH_TRIAD, CH_SUS2, CH_OPEN, CH_NOTE};
@@ -12,11 +13,11 @@ static const char *const QTN[4] = {"LONG", "1/16", "1/8", "1/4"};       /* LONG:
 
 static void key_name(char *t, int32_t key)   /* a chord by its name; the fingers' own by its notes */
 {
-    if ((key >> 8 & 31) != CH_FREE) { chord_name(t, key & 255, key >> 8 & 127); return; }
+    if (!IS_FREE(key)) { chord_name(t, key & 255, key >> 8 & 127); return; }
     int8_t iv[6];
     const int n = ch_notes(key, iv);
     t[0] = 0;
-    for (int i = 0; i < n; i++) { if (i) cat(t, " "); cat(t, NOTEF[(scale_note(key & 255) + iv[i]) % 12]); }
+    for (int i = 0; i < n; i++) { if (i) cat(t, " "); cat(t, NOTEF[(scale_note(key & 255) + ch_acc(key) + iv[i]) % 12]); }
 }
 static const char *col_name(void) { for (int i = 0; i < 8; i++) if (COL[i] == scene[0].ltype) return COLN[i]; return CHTYPE[scene[0].ltype].name; }
 
@@ -318,34 +319,59 @@ static void pad_mode_turn(void)
     pad_free ^= 1u; if (!ui.hold) st.audition = -1;
     app_say(pad_free ? "KEYS: NOTES" : "KEYS: CHORDS", "");
 }
-static SMALL void pad_keys(uint32_t keys, uint32_t down)
+/* the keys as a piano: 27 of them from F, each its own note, whatever the scale; or the sixteen white ones, in the scale */
+static int keys_n(void) { return key_scale ? 16 : 27; }
+static uint32_t keys_as(uint32_t k)          /* the keys down, a bit a place, from the lowest */
 {
+    if (!key_scale) return k & 0x7FFFFFFu;
+    uint32_t m = 0;
+    for (int i = 0; i < 16; i++) m |= (k >> WK[i] & 1u) << i;
+    return m;
+}
+static int32_t pad_key_at(int k)             /* the root a key gives: its degree, with what it takes to be that note */
+{
+    if (key_scale) return (k + 2) | acc_bits();                   /* the first white key is F: each plays its own note */
+    int32_t m = 53 + k + acc - scale_note(0), f = 0;
+    if (m < 0) { m += 12; f = CH_LOW; }
+    const int32_t d = sc_deg(m), up = m - sc_semi(d);
+    return up > 1 ? (d + 1) | CH_FLAT | f : d | (up ? CH_SHARP : 0) | f;
+}
+static SMALL void pad_keys(uint32_t keys, uint32_t down, int sel)
+{
+    static uint32_t mine;                    /* what went down as a note: with SEL the black ones are something else */
+    const int cmd = sel || key_scale;
+    uint32_t bl = 0;
+    for (int j = 0; j < 11; j++) bl |= 1u << BK[j];
+    const uint32_t kd = cmd ? down & ~bl : down;
+    mine = (mine & keys) | kd;
+    if (cmd) down &= bl; else down = 0;
     static uint32_t back; static uint8_t wait; static int8_t top = -1;      /* the one that plays */
-    static int8_t order[16]; static int no;
-    uint16_t now = 0, nd = 0;
-    for (int k = 0; k < 16; k++) { if (keys >> WK[k] & 1u) now |= (uint16_t)(1u << k); if (down >> WK[k] & 1u) nd |= (uint16_t)(1u << k); }
+    static int8_t order[27]; static int no;
+    const uint32_t now = keys_as(mine), nd = keys_as(kd);
     int m = 0;
     for (int i = 0; i < no; i++) if (now >> order[i] & 1u) order[m++] = order[i];
     const int gone = m != no;
     no = m;
-    for (int k = 0; k < 16; k++) if ((nd >> k & 1u) && no < 16) { int in = 0; for (int i = 0; i < no; i++) in |= order[i] == k; if (!in) order[no++] = (int8_t)k; }
+    for (int k = 0; k < keys_n(); k++) if ((nd >> k & 1u) && no < 27) { int in = 0; for (int i = 0; i < no; i++) in |= order[i] == k; if (!in) order[no++] = (int8_t)k; }
     if (nd) {
         const int k = order[no - 1];
         if (!pad_free) {
-            const int32_t key = (k + 2) | (int32_t)scene[0].ltype << 8 | acc_bits();      /* the first white key is F: each plays its own note */
+            const int32_t key = pad_key_at(k) | (int32_t)scene[0].ltype << 8;
             if (ui.hold && st.audition == key) st.audition = -1;       /* the held chord's own key lets it go */
             else { pr_add = 0; pad_play(key); }
         } else {
             int lo = 0; while (!(now >> lo & 1u)) lo++;
-            pr_add = (now & (uint16_t)~nd) != 0;
-            pad_play((lo + 2) | CH_FREE << 8 | acc_bits() | (int32_t)((uint32_t)now >> (lo + 1) & 0x7FFFu) << 16);
+            pr_add = (now & ~nd) != 0;
+            uint32_t up = now >> lo >> 1;                              /* more than an octave and a bit over the lowest: an octave down, or there is no room to write it */
+            if (!key_scale) up |= up >> 15 << 3;
+            pad_play(pad_key_at(lo) | (key_scale ? CH_FREE : CH_KEYS) << 8 | (int32_t)(up & 0x7FFFu) << 16);
         }
     } else if (gone && !ui.hold) {
         if (!no) pt_let(E_PAD);                                            /* fingers that leave one by one do not change the chord */
         else if (!pad_free && order[no - 1] != top) { back = plat_ms(); wait = 1; }
     }
     if (nd || !no || ui.hold) wait = 0;
-    else if (wait && plat_ms() - back > 110u) { wait = 0; pr_add = 0; pad_play((order[no - 1] + 2) | (int32_t)scene[0].ltype << 8 | acc_bits()); }      /* back to the one still down; not when both are on their way up */
+    else if (wait && plat_ms() - back > 110u) { wait = 0; pr_add = 0; pad_play(pad_key_at(order[no - 1]) | (int32_t)scene[0].ltype << 8); }      /* back to the one still down; not when both are on their way up */
     if (!wait) top = no ? order[no - 1] : (int8_t)-1;
     pr_add = 1;                              /* its colour is not another chord */
     for (int j = 0; j < 8; j++)
@@ -353,7 +379,7 @@ static SMALL void pad_keys(uint32_t keys, uint32_t down)
             scene[0].ltype = COL[j];
             if (pad_free) { pad_free = 0; }
             app_say("COLOUR:", COLN[j]);
-            if (st.audition >= 0 && (st.audition >> 8 & 31) != CH_FREE) pad_play((st.audition & (255 | CH_SHARP | CH_FLAT)) | (int32_t)COL[j] << 8);      /* the one that sounds, too */
+            if (st.audition >= 0 && !IS_FREE(st.audition)) pad_play((st.audition & (255 | CH_SHARP | CH_FLAT | CH_LOW)) | (int32_t)COL[j] << 8);      /* the one that sounds, too */
         }
     if (down >> BK[8] & 1u) pad_mode_turn();
     if (down >> BK[9] & 1u) { ui.hold ^= 1u; if (!ui.hold && !no) st.audition = -1; app_say(ui.hold ? "HOLD ON" : "HOLD OFF", ""); }
@@ -364,31 +390,42 @@ static SMALL void pad_keys(uint32_t keys, uint32_t down)
 static void bass_play(int32_t n, uint32_t fl)
 {
     n = clamp(n, -24, 24);
+    if (sc_semi(sc_deg(n)) != n) fl |= BF_RAW;
     last.note = (int8_t)n;
     pr_late = 0; bs_hfl = (uint8_t)fl; bs_hand = (int8_t)n; bs_hits++;
-    app_say(NOTEF[((n + sc_root + 26) % 12 + 12) % 12], "");
+    app_say((key_scale ? NOTEF : NOTE12)[((n + sc_root + 26) % 12 + 12) % 12], "");
     pt_write(E_BASS, BKEY(n, fl));
 }
-static SMALL void bass_keys(uint32_t keys, uint32_t down)      /* the white keys: the scale, no wrong note; the one that is down last plays, and slides from the one before */
+static int32_t bass_root(void) { return BS_LOW + (scale_note(0) - BS_LOW) % 12; }
+static int32_t bass_at(int k) { return key_scale ? sc_semi(k - 5) : 29 + k - bass_root(); }      /* a key's note, over the root */
+static SMALL void bass_keys(uint32_t keys, uint32_t down, int sel)      /* the one that is down last plays, and slides from the one before */
 {
-    static int8_t order[16]; static int no;
+    static int8_t order[27]; static int no;
+    static uint32_t mine;
+    const int cmd = sel || key_scale;
+    uint32_t bl = 0;
+    for (int j = 0; j < 11; j++) bl |= 1u << BK[j];
+    const uint32_t kd = cmd ? down & ~bl : down, held = cmd ? keys & bl & ~mine : 0;
+    mine = (mine & keys) | kd;
+    const uint32_t now = keys_as(mine), nd = keys_as(kd);
+    down = cmd ? down & bl : 0;
     int m = 0, hit = 0;
-    for (int i = 0; i < no; i++) if (keys >> WK[order[i]] & 1u) order[m++] = order[i];
+    for (int i = 0; i < no; i++) if (now >> order[i] & 1u) order[m++] = order[i];
     const int gone = m && no && order[m - 1] != order[no - 1], up = no && !m;      /* the one that played is up */
     static int8_t top = -1; static uint32_t back; static uint8_t wait;
     if (!m) wait = 0;
     if (m) no = m; else no = 0;
-    for (int k = 0; k < 16; k++) if (down >> WK[k] & 1u) { int in = 0; for (int i = 0; i < no; i++) in |= order[i] == k; if (!in && no < 16) order[no++] = (int8_t)k; hit = 1; }
-    const uint32_t fl = (keys >> BK[4] & 1u ? BF_ACC : 0u) | (keys >> BK[5] & 1u ? BF_SLIDE : 0u);
-    const int32_t oc = 12 * ((int32_t)(keys >> BK[7] & 1u) - (int32_t)(keys >> BK[6] & 1u));
+    for (int k = 0; k < keys_n(); k++) if (nd >> k & 1u) { int in = 0; for (int i = 0; i < no; i++) in |= order[i] == k; if (!in && no < 27) order[no++] = (int8_t)k; hit = 1; }
+    const uint32_t fl = (held >> BK[4] & 1u ? BF_ACC : 0u) | (held >> BK[5] & 1u ? BF_SLIDE : 0u);
+    const int32_t oc = 12 * ((int32_t)(held >> BK[7] & 1u) - (int32_t)(held >> BK[6] & 1u));
     if (hit) wait = 0;
     if (hit && no) {
-        const int32_t n = clamp(sc_semi(order[no - 1] - 5) + oc, -24, 24);
+        const int32_t n = clamp(bass_at(order[no - 1]) + oc, -24, 24);
         if (ui.hold && no == 1 && bs_hand == n) bs_hand = BU_NONE;       /* with HOLD the note stays; its own key lets it go */
         else bass_play(n, fl | (no > 1 ? BF_SLIDE : 0u));
     } else if (no && order[no - 1] != top && !ui.hold) {              /* back to the one still down; not when both are on their way up */
         if (!wait) { wait = 1; back = plat_ms(); }
-        else if (plat_ms() - back > 45u) { wait = 0; bass_play(sc_semi(order[no - 1] - 5) + oc, fl | BF_SLIDE); }
+        else if (plat_ms() - back > 45u) { wait = 0; bass_play(bass_at(order[no - 1]) + oc, fl | BF_SLIDE); }
     }
     else if (up && !ui.hold) pt_let(E_BASS);
     (void)gone;

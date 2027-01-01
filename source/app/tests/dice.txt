@@ -1,5 +1,6 @@
 # SYNTH's dice: MUTATE at 0 the loop comes round the same, at 100 every sound is thrown again; SEL + PLAY, a sequence
 wait 2500
+expect in_scale 1
 expect song_1 1
 tap HOME
 tap HOME
