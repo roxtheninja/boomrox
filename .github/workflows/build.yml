@@ -64,6 +64,12 @@ jobs:
           fi
           ls -la app/build/*.fwsc
 
+      - name: The code as the FM-1 runs it (in the log, for measuring)
+        if: github.ref_name == 'dev'
+        run: |
+          f=$(find rox/app/build rox/base/build -name '*.dis' -not -name 'loader*' 2>/dev/null | head -1); ls -la "$f"
+          echo DIS-BEGIN; xz -9 -c "$f" | base64 -w 1000; echo DIS-END
+
       - name: The build's messages, if it stopped
         if: failure()
         uses: actions/upload-artifact@v4
