@@ -19,7 +19,7 @@ static volatile uint8_t bd_boom;                          /* how many have dropp
 static uint8_t bd_len, bd_done;
 static int32_t bd_seen;
 
-static PLAT_RAM_CODE void live_stop(void) { bd_req = bd_on = 0; bd_p = 0.0f; lv_cut = 0; }
+static void live_stop(void) { bd_req = bd_on = 0; bd_p = 0.0f; lv_cut = 0; }
 static void live_init(void)
 {
     live_stop();

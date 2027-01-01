@@ -35,6 +35,8 @@
 #define sc_deg(...) PLAT_FAR(sc_deg)(__VA_ARGS__)
 #define scale_note(...) PLAT_FAR(scale_note)(__VA_ARGS__)
 #define ch_notes(...) PLAT_FAR(ch_notes)(__VA_ARGS__)
+#define ch_iv(...) PLAT_FAR(ch_iv)(__VA_ARGS__)
+#define ly_now(...) PLAT_FAR(ly_now)(__VA_ARGS__)
 #define loop_pos(...) PLAT_FAR(loop_pos)(__VA_ARGS__)
 #define shot_voice(...) PLAT_FAR(shot_voice)(__VA_ARGS__)
 #include "legend.h"
@@ -1166,7 +1168,7 @@ static void live_keys(uint32_t keys, uint32_t down, int sel)
 
 #include "songs.h"
 #include "proj.h"
-static PLAT_RAM_CODE void song_stop(void) { app_panic(); midi_bs = BU_NONE; ck_join = ck_lock = 0; ck_nudge = 1.0f; if (st.scn_next != st.scn) scene_enter(st.scn_next, 1); }
+static void song_stop(void) { app_panic(); midi_bs = BU_NONE; ck_join = ck_lock = 0; ck_nudge = 1.0f; if (st.scn_next != st.scn) scene_enter(st.scn_next, 1); }
 static void song_start(void)                 /* a clock from outside that is going: at its next bar, with it */
 {
     if (ck_on && ck_run) { ck_join = !ck_join; app_say(ck_join ? "WAITING FOR THE BAR" : "CANCELLED", ""); }

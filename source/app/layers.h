@@ -27,7 +27,7 @@ static volatile float ly_wow;                    /* TAPE's WOW, as PADS hear it:
 static inline __attribute__((always_inline)) uint32_t ly_hash(uint32_t h) { h ^= h >> 15; h *= 0x2C1B3C6Du; h ^= h >> 12; h *= 0x297A2D39u; return h ^ h >> 15; }
 static uint32_t ly_inc(float note) { return (uint32_t)(440.0f * PLAT_FAR(fm_exp2f)((note - 69.0f) * (1.0f / 12.0f)) / SR * 4294967296.0f); }
 static PLAT_RAM_CODE float ly_x(int i, int k, float by) { return fm_exp2f((float)((int)ly_p[i][k] - 50) * by); }       /* a knob as a factor: 1 in the middle */
-static inline __attribute__((always_inline)) float ly_now(int i) { static const float K[NLY] = {5.0f, 12.0f, 9.0f, 5.0f}; return fm_sqrtf(fm_clampf(ly.g[i] * K[i], 0.0f, 1.0f)); }       /* how loud it is at the moment, 0..1: for the screen */
+static PLAT_RAM_CODE float ly_now(int i) { static const float K[NLY] = {5.0f, 12.0f, 9.0f, 5.0f}; return fm_sqrtf(fm_clampf(ly.g[i] * K[i], 0.0f, 1.0f)); }       /* how loud it is at the moment, 0..1: for the screen */
 static PLAT_RAM_CODE void ly_look(float spb)
 {
     const int run = st.playing && guard < 2 && !(lv_mute >> LM_LAY & 1u);
