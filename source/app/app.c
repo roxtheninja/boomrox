@@ -7,7 +7,29 @@
 #define SMALL
 #endif
 #include "fastmath.h"
+#include "ramath.h"
 #include "engine.h"
+/* the flash's own again */
+#undef fm_fabsf
+#undef fm_minf
+#undef fm_maxf
+#undef fm_clampf
+#undef fm_floorf
+#undef fm_exp2_nf
+#undef fm_wrap_pi
+#undef fm_flush
+#undef fm_exp2f
+#undef fm_expf
+#undef fm_log2f
+#undef fm_sin_pi
+#undef fm_sinf
+#undef fm_cosf
+#undef fm_tanf
+#undef fm_sin_turns
+#undef fm_sqrtf
+#undef fm_logf
+#undef fm_powf
+#undef fm_tanhf
 /* from the flash, what is in RAM is out of a plain call's reach */
 #define sc_semi(...) PLAT_FAR(sc_semi)(__VA_ARGS__)
 #define sc_deg(...) PLAT_FAR(sc_deg)(__VA_ARGS__)
@@ -158,9 +180,9 @@ static void guard_step(uint32_t ticks, uint32_t n)
 
 #include "midi.h"
 /* the last fifth before the top bends instead of being cut off: with MASTER high the loud hits get rounder, and do not click */
-static PLAT_RAM_CODE inline float top(float x)
+static PLAT_RAM_CODE float top(float x)
 {
-    const float a = fm_fabsf(x);
+    const float a = rm_fabsf(x);
     if (a <= 6700000.0f) return x;
     const float o = a - 6700000.0f, y = 6700000.0f + o * 1680000.0f / (o + 1680000.0f);
     return x < 0.0f ? -y : y;

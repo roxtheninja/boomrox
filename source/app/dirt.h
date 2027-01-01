@@ -9,7 +9,7 @@ typedef struct { float g, dg, env, pk, k, mk, d[2][16]; uint32_t n; } hot_t;
 static PLAT_RAM_CODE inline float hot_s(float x) { x = x > 3.0f ? 3.0f : x < -3.0f ? -3.0f : x; const float q = x * x; return x * (27.0f + q) / (27.0f + 9.0f * q); }
 static float dirt_mul(float drive, int of)       /* a drive of the sound's own, under the knob: 50 as it is, 0 none of it */
 {
-    const float v = 0.6f * fm_exp2f(fm_log2f(drive * 1.6667f) * (float)dirt[of] * 0.02f);
+    const float v = 0.6f * PLAT_FAR(fm_exp2f)(PLAT_FAR(fm_log2f)(drive * 1.6667f) * (float)dirt[of] * 0.02f);
     return v > 8.0f ? 8.0f : v;
 }
 static inline __attribute__((always_inline)) void hot_run(hot_t *h, float *l, float *r, int of, float full)      /* full: the level under which it is left alone; r 0: one side */

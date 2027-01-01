@@ -95,7 +95,7 @@ static hit_t hit[HIT_N];
 static uint8_t gact[HIT_N], nact;                /* the hits that sound */
 #define SN_N 1024
 static float mt_sin[SN_N];                       /* in RAM, beside the code */
-static void mt_init(void) { for (int i = 0; i < SN_N; i++) mt_sin[i] = fm_sin_turns((float)i / (float)SN_N); }
+static void mt_init(void) { for (int i = 0; i < SN_N; i++) mt_sin[i] = PLAT_FAR(fm_sin_turns)((float)i / (float)SN_N); }
 static uint8_t v_new;                            /* the chord changed: look at once */
 static float att_mul = 1.0f, rel_mul = 1.0f;
 

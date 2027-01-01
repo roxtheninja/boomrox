@@ -843,8 +843,8 @@ static void cymbal_frame(float spb, float gain, float *l, float *r)
         if (cym[v].n & 1u) { cym[v].h = (float)ad_next(&cym[v].ad, smp_cymbal) / 32768.0f; f = 0.5f * (f + cym[v].h); }
         if (cym[v].n + 330u >= cym[v].len) f *= (float)(cym[v].len - cym[v].n) * (1.0f / 330.0f);
         f *= cym[v].g;
-        xl += f * fm_sin_turns(0.25f - cym[v].a);
-        xr += f * fm_sin_turns(cym[v].a);
+        xl += f * PLAT_FAR(fm_sin_turns)(0.25f - cym[v].a);
+        xr += f * PLAT_FAR(fm_sin_turns)(cym[v].a);
         if (++cym[v].n >= cym[v].len || cym[v].n >= CYMBAL_LEN) cym[v].on = 0;
     }
     *l = xl * gain * 0.34f;
