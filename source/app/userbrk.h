@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* User breaks: 6 slots in the data area, loaded over USB (fm1-base's companion, web/index.html).
+/* User loops: 2 slots in the data area, loaded over USB (fm1-base's companion, web/index.html).
  * File: "MCB1", u32 sample count, then IMA ADPCM mono 22050 Hz. The header is written last: an interrupted
  * transfer leaves the slot empty. */
-#define USLOTS 6u
-#define USLOT_BASE 0xA0000u                          /* MemCard: 0x98000 */
+#define USLOTS 2u
+#define USLOT_BASE 0xC4000u
 #define USLOT_BYTES 0x9000u                         /* 36 KB: about 3.3 s */
 #define USER_MAX ((USLOT_BYTES - 8u) * 2u)
 

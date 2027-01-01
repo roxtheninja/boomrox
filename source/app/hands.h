@@ -442,22 +442,33 @@ static const char *kl_name(uint8_t code)     /* the key's loop, in notes of this
 {
     static const char *const N[] = {"1/128", "1/64", "1/32", "3/64", "1/16", "3/32", "1/8", "3/16", "1/4", "3/8", "1/2", "1 BAR"};
     static const uint8_t V[] = {1, 2, 4, 6, 8, 12, 16, 24, 32, 48, 64, 128};      /* 128ths */
+    if (!code) return "KEY";
     const int v = (int)(klen(code) * (float)brk_n16 * 0.5f + 0.5f);
     for (unsigned i = 0; i < sizeof V; i++) if (V[i] >= v) return N[i];
     return N[11];
 }
-static SMALL void brk_knobs(int32_t d1, int32_t d2, int32_t d3, int32_t d4, int32_t da)      /* a white key held: its own loop */
+static uint8_t br_all;                       /* SEL was down as a knob turned: it was not a tap */
+static void rel_name(char *t, uint32_t n)    /* how long a chop takes to go: to a tenth of a second */
 {
-    keyset_t *k = &kset[br_key];
-    char t[12];
-    if (d1) {
-        int i = 0; while (i < NKL - 1 && klen(KLO[i]) < klen(k->len)) i++;
-        k->len = KLO[clamp(i + (d1 > 0 ? 1 : -1), 0, NKL - 1)]; app_say("LOOP", kl_name(k->len));
+    const int32_t v = (int32_t)(0.12f * fm_exp2f(0.6f * (float)n) + 0.5f);
+    num(t, v / 10); cat(t, "."); num(t + strlen(t), v % 10); cat(t, " S");
+}
+static SMALL void brk_knobs(int32_t d1, int32_t d2, int32_t d3, int32_t d4, int32_t da, int all)      /* a white key held: its own chop. all: and the other fifteen */
+{
+    char t[16];
+    if (!(d1 || d2 || d3 || d4 || da)) return;
+    if (all) br_all = 1;
+    for (int n = 0; n < 16; n++) {
+        const int me = n == 15, i = (br_key + 1 + n) & 15;      /* the key held, last: it is the one that is said */
+        keyset_t *k = &kset[i];
+        if (!me && !all) continue;
+        if (d1) { const int s = clamp((int32_t)KSTART(k) + d1, 0, 15); k->decay = (uint8_t)(KDEC(k) | (uint32_t)s << 4); num(t, s * 100 / 16); cat(t, "%"); if (me) app_say("START", t); }
+        if (d2) { int q = 0; while (q < NKL - 1 && KLO[q] != k->len) q++; k->len = KLO[clamp(q + (d2 > 0 ? 1 : -1), 0, NKL - 1)]; if (me) app_say("LENGTH", kl_name(k->len)); }
+        if (d3) { const int c = clamp((int32_t)KDEC(k) + d3, 0, 15); k->decay = (uint8_t)((k->decay & 0xF0u) | (uint32_t)c); if (k->mode == KM_CHOP) rel_name(t, (uint32_t)c); else num(t, c); if (me) app_say(k->mode == KM_CHOP ? "RELEASE" : "FADE", t); }
+        if (d4) { k->pitch = (int8_t)clamp(k->pitch + d4, -12, 12); num(t + 1, k->pitch < 0 ? -k->pitch : k->pitch); t[0] = k->pitch < 0 ? '-' : '+'; if (me) app_say("PITCH", t); }
+        if (da) { k->mode = (uint8_t)clamp(k->mode + (da > 0 ? 1 : -1), 0, NKMODE - 1); if (me) app_say(MODE[k->mode], ""); }
     }
-    if (d2) { k->pitch = (int8_t)clamp(k->pitch + d2, -12, 12); num(t + 1, k->pitch < 0 ? -k->pitch : k->pitch); t[0] = k->pitch < 0 ? '-' : '+'; app_say("PITCH", t); }
-    if (d3) { const int s = clamp((int32_t)KSTART(k) + d3, 0, 15); k->decay = (uint8_t)(KDEC(k) | (uint32_t)s << 4); num(t, s * 100 / 16); cat(t, "%"); app_say("START", t); }
-    if (d4) { k->mode = (uint8_t)clamp(k->mode + (d4 > 0 ? 1 : -1), 0, NKMODE - 1); app_say(MODE[k->mode], ""); }
-    if (da) { const int c = clamp((int32_t)KDEC(k) + (da > 0 ? 1 : -1), 0, 10); k->decay = (uint8_t)((k->decay & 0xF0u) | (uint32_t)c); num(t, c); app_say("FADE", c ? t : "OFF"); }
+    if (all && !d3) app_say("ALL 16 CHOPS", "");
 }
 /* the take as steps (SEL + EDIT): a slice where it starts, and how long it goes on */
 static uint32_t bt_len(void) { return btk.bars * 16u; }

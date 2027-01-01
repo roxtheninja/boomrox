@@ -300,7 +300,7 @@ static SMALL void draw_eng(int32_t o)
     char t[40] = "", v[8];
     (void)nm; (void)wait;
     ps_text(8, 3, &FONT_S, "STEPS", INK);
-    if (e == E_BREAK) cat(t, btk.only ? "SLICES ONLY" : "LOOP + SLICES");
+    if (e == E_BREAK) cat(t, btk.only ? "CHOPS ONLY" : "LOOP + CHOPS");
     else { const uint32_t l = bass_pend[0] % NBASSX; cat(t, l >= NBASSL && bl_fix(l) ? "KEEPS THE KEY" : "FOLLOWS PADS"); }
     ps_text(56, 4, &FONT_XS, t, HI);
     t[0] = (char)('A' + ver_next[e]); t[1] = 0; cat(t, e != E_BREAK && !bs_seq ? " OFF  " : "  ");
@@ -387,7 +387,7 @@ static SMALL void draw_brk(int32_t o)
         num(t, k + 1);
         chip(8, 17, 26, 16, HI); center(8, 19, 26, &FONT_S, t, C_BLACK);
         chip(36, 17, ps_w(&FONT_S, MODE[q->mode]) + 12, 16, C_BLACK); ps_text(42, 19, &FONT_S, MODE[q->mode], INK);
-        ps_right(232, 20, &FONT_XS, "SEL: RESET", INK);
+        ps_right(232, 20, &FONT_XS, "SEL+KNOB: ALL", INK);
     } else if (bk >= 0) {                    /* a black key: what it does, large */
         const int32_t w = big_w(KPN[bk], 0), x = w < 226 ? 120 - w / 2 : 120 - ps_w(&FONT_S, KPN[bk]) / 2;
         const int32_t h = w < 226 ? 26 : 18, bw = 2 * (120 - x) + 14;
@@ -396,7 +396,7 @@ static SMALL void draw_brk(int32_t o)
         if (w < 226) (void)big_text(x, 24, KPN[bk], 0, C_BLACK); else ps_text(x, 25, &FONT_S, KPN[bk], C_BLACK);
     }
     for (int i = 0; i < 16; i++) {           /* the sixteen keys, at the foot of their lanes */
-        const int own = kset[i].len != 2 || kset[i].pitch || kset[i].mode || kset[i].decay, on = k >= 0 ? k == i : live && brk_key == i;
+        const int own = kset[i].len || kset[i].pitch || kset[i].mode || kset[i].decay != 9, on = k >= 0 ? k == i : live && brk_key == i;
         num(t, i + 1);
         box(8 + i * 14, SKY_ + FLR_, 13, 13, on ? ICE : i & 4 ? SUN(5, 26, 4) : PAN0);
         center(8 + i * 14, SKY_ + FLR_ + 1, 14, &FONT_XS, t, on ? C_BLACK : SOFT);
@@ -813,7 +813,7 @@ static SMALL void draw_eng_strip(int e)
     hint(6, 2, a);
     hint(6, 12, b);
     if (e != E_BREAK) { cat(t, NOTE12[(sc_root + 2) % 12]); cat(t, " "); cat(t, SCALES[sc_type].name); }
-    else cat(t, btk.only ? "SLICES ONLY" : "LOOP + SLICES");
+    else cat(t, btk.only ? "CHOPS ONLY" : "LOOP + CHOPS");
     if (e == E_PAD) { cat(t, "   "); cat(t, pad_free ? "NOTES" : col_name()); cat(t, "   "); cat(t, QTN[VS(V_PAD).rate & 3u]); }
     if (e == E_BASS) { cat(t, "   "); cat(t, BSN[bs_snd]); cat(t, "   "); cat(t, QBN[VS(V_BASS).rate & 3u]); }
     ps_text(6, 22, &FONT_XS, t, HI);
@@ -897,11 +897,11 @@ static SMALL void draw_foot(int32_t o)
         const int32_t lv[4] = {lv_filt, st.space, lv_echo, -1}, dk[2][4] = {{dset[dru.trk].lvl, dset[dru.trk].tune, dset[dru.trk].dec, dset[dru.trk].flt}, {dr_vol, st.djf[T_DRUM], fx_am[T_DRUM][AM_REVERB], -1}};
         if (e >= 0 && dru.step >= 0) { KN[i] = HK[e][i]; v[i] = -2; }
         else if (e == E_BREAK && br_key >= 0) {
-            static const char *const LN[4] = {"LOOP", "PITCH", "START", "MODE"};
+            static const char *const LN[4] = {"START", "LENGTH", "RELEASE", "PITCH"};
             const keyset_t *q = &kset[br_key];
-            int li = 0; while (li < NKL - 1 && klen(KLO[li]) < klen(q->len)) li++;
-            const int32_t kv[4] = {li * 100 / (NKL - 1), (q->pitch + 12) * 100 / 24, KSTART(q) * 100 / 15, q->mode * 100 / (NKMODE - 1)};
-            KN[i] = i ? LN[i] : kl_name(q->len); v[i] = kv[i];
+            int li = 0; while (li < NKL - 1 && KLO[li] != q->len) li++;
+            const int32_t kv[4] = {KSTART(q) * 100 / 15, li * 100 / (NKL - 1), (int32_t)KDEC(q) * 100 / 15, (q->pitch + 12) * 100 / 24};
+            KN[i] = i == 1 ? kl_name(q->len) : i == 2 && q->mode != KM_CHOP ? "FADE" : LN[i]; v[i] = kv[i];
         }
         else if (own) { KN[i] = EK[e][sel][i].name; v[i] = EK[e][sel][i].v ? *EK[e][sel][i].v : (VS(E_BREAK).tr + 12) * 100 / 24; }
         else if (ui.page == PG_LFO || ui.page == PG_LAY) { const knob_t *q = ui.page == PG_LAY && ui.lofi ? &LOK[sel][i] : ui.page == PG_LAY ? &LYK[ui.lay][sel][i] : &MK[ui.mod_to][!sel][i]; KN[i] = q->name; v[i] = *q->v; }
@@ -938,11 +938,11 @@ static SMALL void draw_foot(int32_t o)
 static SMALL void draw_menu(void)
 {
     if (!mn.kind || plat_ms() >= mn.until) { if (!dry) mn.kind = MN_NONE; return; }
-    static const char *const TITLE[10] = {"", "PADS", "LOOPS", "COLOUR", "MODE", "BASS LINE", "FILL", "DRUMS", "BASS SOUND", "SCALE"};
-    static const char *const BY[10] = {"", "PRESETS", "PRESETS", "ALGO", "K3", "PRESETS", "SELECT", "PRESETS", "ALGO", "PRESETS"};
+    static const char *const TITLE[9] = {"", "PADS", "LOOPS", "COLOUR", "MODE", "BASS LINE", "DRUMS", "BASS SOUND", "SCALE"};
+    static const char *const BY[9] = {"", "PRESETS", "PRESETS", "ALGO", "K3", "PRESETS", "PRESETS", "ALGO", "PRESETS"};
     uint8_t list[NPRE];
     int n = 0, at = 0;
-    const int all = mn.kind == MN_PAD ? (int)NPRE : mn.kind == MN_SCENE ? (int)NALL : mn.kind == MN_TYPE ? NCHTYPES : mn.kind == MN_BASS ? NBASSX : mn.kind == MN_FILL ? NFILL + 1 : mn.kind == MN_DRUM ? NDPAT : mn.kind == MN_SOUND ? NBS : mn.kind == MN_SCALE ? NSCALE : NKMODE;
+    const int all = mn.kind == MN_PAD ? (int)NPRE : mn.kind == MN_SCENE ? (int)NALL : mn.kind == MN_TYPE ? NCHTYPES : mn.kind == MN_BASS ? NBASSX : mn.kind == MN_DRUM ? NDPAT : mn.kind == MN_SOUND ? NBS : mn.kind == MN_SCALE ? NSCALE : NKMODE;
     for (int i = 0; i < all; i++)
         if (mn.kind != MN_SCENE || brk_size((uint32_t)i)) {
             if (i == mn.sel) at = n;
@@ -961,7 +961,7 @@ static SMALL void draw_menu(void)
         const int i = list[(first + r) % n], on = i == mn.sel;
         const int32_t ry = y + 26 + r * 19;
         const char *t = mn.kind == MN_SCENE ? brk_name((uint32_t)i) : mn.kind == MN_PAD ? PRE[i].name : mn.kind == MN_TYPE ? CHTYPE[i].name : mn.kind == MN_BASS ? BASSN[i]
-                   : mn.kind == MN_FILL ? FILLN[i] : mn.kind == MN_DRUM ? DPN[i] : mn.kind == MN_SOUND ? BSN[i] : mn.kind == MN_SCALE ? SCALES[i].name : MODE[i];
+                   : mn.kind == MN_DRUM ? DPN[i] : mn.kind == MN_SOUND ? BSN[i] : mn.kind == MN_SCALE ? SCALES[i].name : MODE[i];
         if (on) { chip(x + 5, ry, w - 10, 17, C_WHITE); star(x + 13, ry + 8, HI, 32); ps_text(x + 22, ry + 2, &FONT_S, t, C_BLACK); }
         else ps_text(x + 22, ry + 3, &FONT_XS, t, r == 0 || r == 4 ? TFAINT : SOFT);
     }

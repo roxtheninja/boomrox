@@ -14,18 +14,28 @@ wait 400
 # held: it loops, and the knobs are that key's
 key w4 down
 wait 100
-turn K1 -1
-expect k4_len 1
-turn K4 1
+turn K2 1
+expect k4_len 9
+turn ALGORITHM 1
 expect k4_mode 1
-turn K3 4
+turn K1 4
 expect k4_start 4
 shot brk-key
 press SEL
 release SEL
-expect k4_len 2
+expect k4_len 0
 expect k4_mode 0
 expect k4_start 0
+# SEL held and a knob: all sixteen
+press SEL
+turn K2 2
+release SEL
+expect k4_len 10
+expect k0_len 10
+press SEL
+turn K2 -2
+release SEL
+expect k0_len 0
 key w4 up
 expect alt 0
 # playing: on the grid, then the break goes on from there, and back in place at the bar

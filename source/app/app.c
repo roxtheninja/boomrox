@@ -52,7 +52,7 @@ enum { PG_BREAK, PG_PAD, PG_FX, PG_GLO, PG_EQ, PG_NONE, PG_LFO, PG_BASS, PG_DRUM
 
 static const char *brk_name(uint32_t i)
 {
-    static const char *const U[USLOTS] = {"USER 1", "USER 2", "USER 3", "USER 4", "USER 5", "USER 6"};
+    static const char *const U[USLOTS] = {"USER 1", "USER 2"};
     return i < NBREAKS ? BREAKS[i].name : U[i - NBREAKS];
 }
 
@@ -89,7 +89,7 @@ void app_init(void)
     scenes_init();
     drums_init(); bass_user_init(); live_init(); ly_init(); sc_type = sc_root = 0; mod_init(); steps_init(); vers_init(); st.seq_on = 1;
     st.slice = -1; st.audition = -1; st.shot = -1;
-    for (int k = 0; k < 16; k++) kset[k] = (keyset_t){2, 0, KM_LOOP, 0};
+    for (int k = 0; k < 16; k++) kset[k] = KEY0;
     for (int i = 0; i < NT; i++) st.djf[i] = 50;
     st.brk_vol = 80; st.pad_vol = 70; st.color = 70; st.motion = 30;
     st.bpm = 0.0f; st.space = scene[0].space;      /* 0: scene 1 takes its break's own tempo */
@@ -103,7 +103,7 @@ void app_init(void)
 void app_panic(void)
 {
     live_stop();
-    rec_arm = 0; rec_click = 0; fill_on = fill_req = 0;
+    rec_arm = 0; rec_click = 0;
     st.playing = 0; st.audition = -1; st.rec = 0; st.shot = -1; loop_slice = -1; st.slice = -1; bs_hand = BU_NONE;
     for (int e = 0; e < NVE; e++) ver[e] = ver_next[e];
     bass_sel[0] = bass_pend[0]; dr_pat = dr_next;
@@ -250,7 +250,7 @@ static void dj_knob(int32_t d, int i, const char *name)     /* steps of 5: the m
 
 static void fx_from(void);
 /* ---- SAVE: everything you set, kept over power-off ---- */
-#define SAVE_MAGIC 0x31534D42u               /* "BMS1": BOOMROX's own, so a save of ROXTECH or ROXDRUM on the same FM-1 is left alone, and not read */
+#define SAVE_MAGIC 0x32534D42u               /* "BMS2": BOOMROX's own, so a save of ROXTECH or ROXDRUM on the same FM-1 is left alone, and not read */
 typedef struct { int8_t prog[4]; uint8_t type[4]; uint8_t ltype, space; uint16_t bpm; } scene4_t;     /* a scene as it was saved before eight steps */
 #define NSCS 1u                              /* every loop has the same scene, so one is kept: the room a project has is for the rest */
 static struct saved {
@@ -283,7 +283,7 @@ static struct saved {
 _Static_assert(sizeof(struct saved) <= PLAT_STORE_MAX, "the saved state must fit one object");
 
 /* the drums, in an object of their own: MemCard's save keeps its layout, and each loads without the other */
-#define DRUM_MAGIC 0x31444D42u               /* "BMD1" */
+#define DRUM_MAGIC 0x32444D42u               /* "BMD2" */
 typedef struct { pev_t e[PT_PADS]; uint8_t bars, x[3]; } pks_t;
 static struct dsaved { uint32_t magic; dtrk_t pat[NDPAT][NDR]; dset4_t set[NDR]; uint8_t p, mute, vol, swing, bu_fix, bs_snd, bs_p[NBP], shot, main; bsv_t bul[NBU]; pks_t ptk_[NVER]; btk_t btk_[NVER]; vset_t vset[NVE][NVER]; uint8_t ver[NVE], vdr[NVER], vbs[NVER], smpp[NSHOTS][NSP], steps, seq_on, bs_seq, sc_type, sc_root, lfm[NMB][NLF], ebk[NEB], edr[NED], am[NAM], eq[NEQ], djf; uint32_t lat; uint8_t fxr[NFK], dfl[NDR]; uint8_t lyp[NLY][NLP], lyvol, dirt[NDT], lam[NAM], leq[NEQ], ldj; uint32_t llat; uint8_t lofi[NLO]; } dsv;      /* lyp, lyvol: from 1.4.0; dirt and the layers' channel, from 1.5.0; an older save stops before them */
 #define DSV_130 ((int)((offsetof(struct dsaved, lyp) + 3u) & ~3u))
@@ -553,11 +553,10 @@ static SMALL void fx_keys(uint32_t keys)
 }
 
 /* the list that opens when something that goes round is turned: it follows the knob and closes by itself */
-enum { MN_NONE, MN_PAD, MN_SCENE, MN_TYPE, MN_MODE, MN_BASS, MN_FILL, MN_DRUM, MN_SOUND, MN_SCALE };
+enum { MN_NONE, MN_PAD, MN_SCENE, MN_TYPE, MN_MODE, MN_BASS, MN_DRUM, MN_SOUND, MN_SCALE };
 static const char *const BASSN[NBASSX] = {"KICKS", "DEEP", "KICKS+", "WALK", "BOUNCE", "OFFBEAT", "PUSH", "ONE NOTE", "MY LINE 1", "MY LINE 2", "MY LINE 3", "MY LINE 4"};
-static const char *const FILLN[NFILL + 1] = {"OFF", "FILL 1", "FILL 2", "FILL 3", "FILL 4", "FILL 5"};
 #define MENU_MS 1500u
-static const char *const MODE[NKMODE] = {"LOOP", "PING-PONG", "REVERSE", "ONE SHOT"};
+static const char *const MODE[NKMODE] = {"CHOP", "LOOP", "PING-PONG", "REVERSE", "ONE SHOT"};
 static struct { uint8_t kind, sel; uint32_t until; } mn;
 static void menu_open(uint8_t kind, uint32_t sel) { mn.kind = kind; mn.sel = (uint8_t)sel; mn.until = plat_ms() + MENU_MS; ui.msg_until = 0; }
 
@@ -610,7 +609,7 @@ static SMALL void new_project(void)
     drums_init(); bass_user_init(); live_init(); sc_type = sc_root = 0; mod_init(); steps_init(); vers_init(); st.seq_on = 1;
     loop_clear();
     undo_ok = 0; rec_arm = 0; pads_reset();
-    for (int k = 0; k < 16; k++) kset[k] = (keyset_t){2, 0, KM_LOOP, 0};
+    for (int k = 0; k < 16; k++) kset[k] = KEY0;
     for (int i = 0; i < NT; i++) st.djf[i] = 50;
     for (uint32_t i = 0; i < NALL; i++) bass_sel[i] = bass_pend[i] = 0;
     bass_vol = 70; bass_oct = 0;
@@ -749,12 +748,12 @@ static void bass_notes(ptk_t *u)
     int c = 0;
     if (line)
         for (int i = 0; i < 12; i++) {
-            const bnote_t *n = &BLINE[st.scn % NBREAKS][line - 1u][i];
+            const bnote_t *n = &BLINE[st.scn % 8u][line - 1u][i];
             if (n->len) { u->e[c].at = (uint8_t)n->at; u->e[c].len = (uint8_t)n->len; u->e[c++].key = BKEY(n->iv == 99 ? 3 : n->iv, 0); }
         }
     else
         for (int k = 0; k < 32; k++)
-            if ((st.scn < NBREAKS ? KICKS[st.scn] : 0x11111111u) >> k & 1u) { u->e[c].at = (uint8_t)k; u->e[c].len = 2; u->e[c++].key = BKEY(0, 0); }
+            if (BASS_KICKS >> k & 1u) { u->e[c].at = (uint8_t)k; u->e[c].len = 2; u->e[c++].key = BKEY(0, 0); }
 }
 static int ver_shared(const uint8_t *w, int but, uint8_t x);
 static ptk_t *bass_own(void)                 /* the line to write on: a factory one is copied to the first free one of yours */
@@ -959,7 +958,7 @@ static int seq_is_on(int e) { return e == E_BREAK ? !btk.only : e == E_PAD ? st.
 static void live_mute(int i, int wait);
 static void seq_toggle(int e)
 {
-    if (e == E_BREAK) { btk.only ^= 1u; app_say(btk.only ? "SLICES ONLY" : "LOOP + SLICES", ""); return; }
+    if (e == E_BREAK) { btk.only ^= 1u; app_say(btk.only ? "CHOPS ONLY" : "LOOP + CHOPS", ""); return; }
     if (e == E_PAD) st.seq_on = !st.seq_on; else if (e == E_BASS) bs_seq ^= 1u; else live_mute(LM_DRUM, 0);
     app_say(EN[e], seq_is_on(e) ? "ON" : "OFF");
 }
@@ -1237,7 +1236,7 @@ static SMALL void input_run(void)
         if (st.audition >= 0 && (st.audition >> 8 & 31) != CH_FREE) pad_play((st.audition & (255 | CH_SHARP | CH_FLAT)) | t << 8);
         pad_free = 0;
         menu_open(MN_TYPE, (uint32_t)t);
-    } else if (da && eng == E_BREAK && br_key >= 0 && !eng_stepping()) brk_knobs(0, 0, 0, 0, da);
+    } else if (da && eng == E_BREAK && br_key >= 0 && !eng_stepping()) brk_knobs(0, 0, 0, 0, da, sel);
     else if (da && eng == E_BREAK) snap_turn(da);
     else if (da) {
         st.vary = (uint8_t)clamp((int32_t)st.vary + 5 * da, 0, 100);
@@ -1414,12 +1413,8 @@ static SMALL void input_run(void)
 
     if (ds && ui.page == PG_LIVE) {                          /* SELECT: how long a build-up is */
         bd_bars = (uint8_t)(ds > 0 ? (bd_bars >= 8 ? 8 : bd_bars * 2) : (bd_bars <= 1 ? 1 : bd_bars / 2));
-    } else if (ds && eng == E_BREAK && sel) {                /* SEL + SELECT on BREAK: a fill */
-        if (!st.playing) app_say("PLAY FIRST", "");
-        else {
-            fill_req = (uint8_t)clamp((int32_t)fill_req + (ds > 0 ? 1 : -1), 0, NFILL);
-            menu_open(MN_FILL, fill_req);
-        }
+    } else if (ds && eng == E_BREAK && sel) {                /* SEL + SELECT on LOOPS: the chops alone, or the loop under them */
+        btk.only = ds < 0; app_say(btk.only ? "CHOPS ONLY" : "LOOP + CHOPS", "");
     } else if (ds && sel && (eng == E_PAD || eng == E_BASS)) {      /* SEL + SELECT: the root */
         root_turn(ds);
     } else if (ds && eng >= 0) {                             /* the length of the steps, 1..32: each engine its own */
@@ -1468,9 +1463,10 @@ static SMALL void input_run(void)
             for (int i = 0; i < NT; i++)
                 if (d[k] && (ui.fx_to == i || ui.fx_to == FX_ALL))
                     fx_am[i][k] = (uint8_t)clamp((int32_t)fx_am[i][k] + 2 * d[k], 0, 100);
-    } else if (ui.page == PG_BREAK && br_key >= 0) {         /* a key held: its own loop; SEL: as it was */
-        if (down >> B_SEL & 1u) { kset[br_key] = (keyset_t){2, 0, KM_LOOP, 0}; app_say("KEY RESET", ""); }
-        else brk_knobs(d1, d2, d3, d4, 0);
+    } else if (ui.page == PG_BREAK && br_key >= 0) {         /* a key held: its own chop; SEL and a knob: all sixteen; SEL alone: as it was */
+        if (down >> B_SEL & 1u) br_all = 0;
+        if ((ui.btn >> B_SEL & 1u) && !sel && !br_all) { kset[br_key] = KEY0; app_say("KEY RESET", ""); }
+        brk_knobs(d1, d2, d3, d4, 0, sel);
     } else if (eng >= 0 && eng != E_DRUM && dru.step >= 0) {
         step_knobs(eng, d1, d2, d3, d4);
     } else if (eng >= 0 && eng != E_DRUM) {                  /* the engine's own knobs; SEL: four more */

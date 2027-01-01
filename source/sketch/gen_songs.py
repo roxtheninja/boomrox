@@ -4,7 +4,7 @@
 import re, sys, pathlib
 MIN, PHR, DOR, HAR, PHD, MAJ, MIX = range(7)
 P = ["CLOUD", "CLOUD+STRUM", "CLOUD+EP", "FULL CLOUD", "WAVY PAD", "WAVY+VIBES", "WARM TAPE", "TAPE+PIANO", "TAPE+STRUM", "CHOIR", "CHOIR+EP", "SUNSET", "HAZE", "LOW CLOUD", "BREATH", "WURLITZER", "DUSTY EP", "FELT PIANO", "VIBES", "STRUM"]
-L = ["OLLIE", "KICKFLIP", "MANUAL", "BOARDSLIDE", "NOLLIE", "GRIND", "HEELFLIP", "FAKIE"]
+L = ["PIANO", "GUITAR", "BOSSA", "VIBES", "SAX"]
 D = "0123456789abcde"
 def line(n, ev, neg=False):                              # ev: (at, length, degree, mark)
     o = ["."]*n; mark = {}
@@ -57,30 +57,30 @@ def more(k, **a): d = list(k); [d.__setitem__(int(i[1:]), v) for i, v in a.items
 for k in J: DR[k["name"]] = k["pat"]; DR[k["name"]+"+"] = more(k["pat"], t4="..............x.", t5="............................x.x."); DR[k["name"]+"*"] = more(k["pat"], t7="x...x.x.x...x.x.")
 #  name            bpm key sc   loop         keys           bass      cut res env dec   loop keys bass drums  lay: vinyl tape rain street
 S = [
- ("GOLDEN HOUR",    82, 10, MAJ, "OLLIE",      "FULL CLOUD",  "UPRIGHT", (40, 15, 40, 60), (56, 100, 60, 60), (45, 30, 0, 0), "3: 2+ 1: 0:", ("HOLD", "HOLD"), "1: 2+ 3: 3:", ("HOLD", "HOLD"), ("SOFT", "SOFTB"), "CLOUD", "CLOUD", "CLOUD"),
- ("BENCH TALK",     78, 0, MIN, "KICKFLIP",   "CLOUD+STRUM", "SUB",     (45, 20, 40, 60), (56, 100, 60, 60), (45, 35, 0, 0), "5+ 4+ 0: 0:", ("HOLD", "HOLD"), "3: 4+ 5+ 0:", ("HOLD", "HOLD"), ("SOFT", "SOFTB"), "FAT", "FAT", "FAT+"),
- ("RAINY STAIRS",   74, 5, DOR, "MANUAL",     "TAPE+PIANO",  "SUB",     (45, 20, 40, 60), (56, 100, 60, 60), (45, 30, 35, 0), "0: 3: 0: 6+", ("HOLD", "HOLD"), "2+ 1+ 0: 0:", ("HOLD", "HOLD"), ("SOFT", "ONE"), "DEEP@FAT", "DEEP", "DEEP+"),
- ("SPRAY CAN", 80, 7, PHR, "BOARDSLIDE", "WAVY+VIBES", "UPRIGHT", (45, 20, 40, 60), (56, 100, 60, 60), (45, 25, 0, 0), "0+ 1+ 0+ 6+", ("HOLD", "HOLD"), "5+ 1+ 0+ 0+", ("HOLD", "HOLD"), ("SOFT", "SOFTB"), "CLAPS", "CLAPS+", "CLAPS*"),
- ("SECOND SIDE", 84, 2, MIX, "NOLLIE", "CLOUD+EP", "UPRIGHT", (42, 20, 45, 60), (56, 100, 60, 60), (50, 35, 0, 0), "0: 6+ 3: 0*", ("PUSH", "HOLD"), "3: 4+ 6+ 0:", ("HOLD", "HOLD"), ("SOFTB", "SOFT"), "BOSSA", "BOSSA+", "BOSSA*"),
- ("CURB WAX", 86, 5, MIN, "GRIND", "TAPE+STRUM", "MOOG", (45, 20, 40, 50), (56, 100, 60, 60), (50, 25, 0, 0), "0: 3: 5+ 4+", ("HOLD", "HOLD"), "5+ 6* 0: 0:", ("HOLD", "HOLD"), ("SOFT", "SOFTB"), "FAT", "FAT+", "FAT*"),
- ("SUNDAY TAPE", 76, 5, MAJ, "HEELFLIP", "FULL CLOUD", "UPRIGHT", (44, 20, 45, 60), (56, 100, 60, 60), (45, 50, 0, 0), "1: 4* 0: 5+", ("HOLD", "SING"), "3+ 4* 5+ 0:", ("HOLD", "HOLD"), ("SOFT", "ONE"), "LAZY", "LAZY+", "LAZY*"),
- ("LAST BUS",       72, 1, HAR, "FAKIE",      "CHOIR",       "SUB",     (45, 40, 50, 40), (56, 100, 60, 60), (45, 40, 40, 0), "0: 5+ 3: 4+", ("hold", "hold"), "5+ 3: 4+ 0:", ("hold", "hold"), ("one", "lazy"), "DEEP@FAT", "DEEP", "DEEP+"),
- ("PORCH LIGHT", 82, 3, MIX, "MANUAL", "CLOUD+STRUM", "UPRIGHT", (45, 20, 45, 60), (56, 100, 60, 60), (50, 30, 0, 0), "0* 4+ 3: 6+", ("HOLD", "HOLD"), "6+ 3: 0: 0:", ("HOLD", "HOLD"), ("SOFTB", "SOFT"), "CLOUD", "CLOUD+", "CLOUD*"),
- ("ARCADE CLOSED", 88, 6, DOR, "KICKFLIP", "CHOIR+EP", "MOOG", (42, 25, 40, 45), (56, 100, 60, 60), (35, 40, 0, 0), "0: 3+ 0: 4+", ("HOLD", "HOLD"), "5+ 3+ 6+ 0:", ("HOLD", "HOLD"), ("SOFT", "SOFTB"), "DRY", "DRY+", "DRY*"),
- ("CORNER STORE", 84, 8, PHD, "OLLIE", "TAPE+PIANO", "UPRIGHT", (45, 20, 45, 60), (56, 100, 60, 60), (55, 25, 0, 20), "0+ 1+ 3: 1+", ("PUSH", "HOLD"), "3: 6+ 1+ 0+", ("HOLD", "HOLD"), ("SOFTB", "SOFTB"), "DUST", "DUST+", "DUST*"),
- ("GOODNIGHT CREW", 70, 11, HAR, "FAKIE", "CLOUD", "SUB", (48, 20, 45, 60), (56, 100, 60, 60), (45, 45, 40, 0), "0: 3: 4+ 0:", ("HOLD", "HOLD"), "5+ 3: 4+ 0:", ("HOLD", "HOLD"), ("ONE", "SOFT"), "DEEP@FAT", "DEEP+", "DEEP*"),
+ ("GOLDEN HOUR",    82, 10, MAJ, "PIANO",      "FULL CLOUD",  "UPRIGHT", (40, 15, 40, 60), (56, 100, 60, 60), (45, 30, 0, 0), "3: 2+ 1: 0:", ("HOLD", "HOLD"), "1: 2+ 3: 3:", ("HOLD", "HOLD"), ("SOFT", "SOFTB"), "CLOUD", "CLOUD", "CLOUD"),
+ ("BENCH TALK",     78, 0, MIN, "GUITAR",   "CLOUD+STRUM", "SUB",     (45, 20, 40, 60), (56, 100, 60, 60), (45, 35, 0, 0), "5+ 4+ 0: 0:", ("HOLD", "HOLD"), "3: 4+ 5+ 0:", ("HOLD", "HOLD"), ("SOFT", "SOFTB"), "FAT", "FAT", "FAT+"),
+ ("RAINY STAIRS",   74, 5, DOR, "VIBES",     "TAPE+PIANO",  "SUB",     (45, 20, 40, 60), (56, 100, 60, 60), (45, 30, 35, 0), "0: 3: 0: 6+", ("HOLD", "HOLD"), "2+ 1+ 0: 0:", ("HOLD", "HOLD"), ("SOFT", "ONE"), "DEEP@FAT", "DEEP", "DEEP+"),
+ ("SPRAY CAN", 80, 7, PHR, "BOSSA", "WAVY+VIBES", "UPRIGHT", (45, 20, 40, 60), (56, 100, 60, 60), (45, 25, 0, 0), "0+ 1+ 0+ 6+", ("HOLD", "HOLD"), "5+ 1+ 0+ 0+", ("HOLD", "HOLD"), ("SOFT", "SOFTB"), "CLAPS", "CLAPS+", "CLAPS*"),
+ ("SECOND SIDE", 84, 2, MIX, "SAX", "CLOUD+EP", "UPRIGHT", (42, 20, 45, 60), (56, 100, 60, 60), (50, 35, 0, 0), "0: 6+ 3: 0*", ("PUSH", "HOLD"), "3: 4+ 6+ 0:", ("HOLD", "HOLD"), ("SOFTB", "SOFT"), "BOSSA", "BOSSA+", "BOSSA*"),
+ ("CURB WAX", 86, 5, MIN, "GUITAR", "TAPE+STRUM", "MOOG", (45, 20, 40, 50), (56, 100, 60, 60), (50, 25, 0, 0), "0: 3: 5+ 4+", ("HOLD", "HOLD"), "5+ 6* 0: 0:", ("HOLD", "HOLD"), ("SOFT", "SOFTB"), "FAT", "FAT+", "FAT*"),
+ ("SUNDAY TAPE", 76, 5, MAJ, "PIANO", "FULL CLOUD", "UPRIGHT", (44, 20, 45, 60), (56, 100, 60, 60), (45, 50, 0, 0), "1: 4* 0: 5+", ("HOLD", "SING"), "3+ 4* 5+ 0:", ("HOLD", "HOLD"), ("SOFT", "ONE"), "LAZY", "LAZY+", "LAZY*"),
+ ("LAST BUS",       72, 1, HAR, "VIBES",      "CHOIR",       "SUB",     (45, 40, 50, 40), (56, 100, 60, 60), (45, 40, 40, 0), "0: 5+ 3: 4+", ("hold", "hold"), "5+ 3: 4+ 0:", ("hold", "hold"), ("one", "lazy"), "DEEP@FAT", "DEEP", "DEEP+"),
+ ("PORCH LIGHT", 82, 3, MIX, "VIBES", "CLOUD+STRUM", "UPRIGHT", (45, 20, 45, 60), (56, 100, 60, 60), (50, 30, 0, 0), "0* 4+ 3: 6+", ("HOLD", "HOLD"), "6+ 3: 0: 0:", ("HOLD", "HOLD"), ("SOFTB", "SOFT"), "CLOUD", "CLOUD+", "CLOUD*"),
+ ("ARCADE CLOSED", 88, 6, DOR, "GUITAR", "CHOIR+EP", "MOOG", (42, 25, 40, 45), (56, 100, 60, 60), (35, 40, 0, 0), "0: 3+ 0: 4+", ("HOLD", "HOLD"), "5+ 3+ 6+ 0:", ("HOLD", "HOLD"), ("SOFT", "SOFTB"), "DRY", "DRY+", "DRY*"),
+ ("CORNER STORE", 84, 8, PHD, "PIANO", "TAPE+PIANO", "UPRIGHT", (45, 20, 45, 60), (56, 100, 60, 60), (55, 25, 0, 20), "0+ 1+ 3: 1+", ("PUSH", "HOLD"), "3: 6+ 1+ 0+", ("HOLD", "HOLD"), ("SOFTB", "SOFTB"), "DUST", "DUST+", "DUST*"),
+ ("GOODNIGHT CREW", 70, 11, HAR, "VIBES", "CLOUD", "SUB", (48, 20, 45, 60), (56, 100, 60, 60), (45, 45, 40, 0), "0: 3: 4+ 0:", ("HOLD", "HOLD"), "5+ 3: 4+ 0:", ("HOLD", "HOLD"), ("ONE", "SOFT"), "DEEP@FAT", "DEEP+", "DEEP*"),
 ]
 LOFI = {"SPRAY CAN": 2, "SECOND SIDE": 2, "CORNER STORE": 2, "CURB WAX": 3, "ARCADE CLOSED": 3}      # the others, 1: CLOUD
-SM = {   # the samples: (bar, step, which, semitones). 1 north wind 2 the sun 3 stronger 4 traveler 5 warm cloak 6 scratch 7 chirp 8 rewind 9 wheels 10 pop 11 boom; 12 lighter 13 inhale 14 exhale 15 bong 16 spray 17 siren 18 aah 19 stab 20 needle 21 zap 22 snap
- "GOLDEN HOUR": [(4, 8, 2, 0), (12, 8, 2, -3), (16, 4, 8, 0)], "BENCH TALK": [(4, 8, 12, 0), (5, 8, 14, 0), (12, 6, 3, 0)], "RAINY STAIRS": [(4, 4, 1, 0), (12, 4, 1, -2)],
- "SPRAY CAN": [(4, 4, 16, 0), (8, 12, 6, 0), (12, 4, 16, -2)], "SECOND SIDE": [(1, 0, 20, 0), (8, 8, 18, 0), (16, 8, 8, 0)], "CURB WAX": [(1, 0, 9, 0), (8, 4, 17, -3), (12, 6, 3, -5)],
- "SUNDAY TAPE": [(4, 4, 5, 0), (12, 4, 2, 2)], "LAST BUS": [(4, 6, 4, 0), (12, 4, 5, 0)], "ARCADE CLOSED": [(4, 12, 21, 0), (8, 12, 6, 2), (12, 12, 21, -5)], "CORNER STORE": [(1, 0, 10, 0), (8, 6, 4, -4)],
- "GOODNIGHT CREW": [(4, 4, 15, 0), (6, 0, 14, 0), (12, 4, 5, -4)]}      # PORCH LIGHT: none
+SM = {   # the samples: (bar, step, which, semitones). 1 lighter 2 zippo 3 match 4 grinder 5 paper 6 inhale 7 bong 8 exhale 9 cough 10 can 11 ice; 12 siren 13 whistle 14 sword 15 blade 16 scratch 17 chirp 18 rewind 19 needle 20 tape 21 spray 22 ollie
+ "GOLDEN HOUR": [(4, 8, 2, 0), (5, 8, 6, 0), (12, 8, 8, 0)], "BENCH TALK": [(4, 8, 1, 0), (5, 8, 8, 0), (12, 6, 10, 0)], "RAINY STAIRS": [(4, 4, 3, 0), (12, 4, 8, -2)],
+ "SPRAY CAN": [(4, 4, 21, 0), (8, 12, 16, 0), (12, 4, 21, -2)], "SECOND SIDE": [(1, 0, 19, 0), (8, 8, 17, 0), (16, 8, 18, 0)], "CURB WAX": [(1, 0, 22, 0), (8, 4, 12, 0), (12, 6, 16, -3)],
+ "SUNDAY TAPE": [(1, 0, 20, 0), (4, 4, 11, 0), (12, 4, 10, 0)], "LAST BUS": [(4, 6, 1, 0), (5, 6, 6, 0), (12, 4, 8, -2)], "ARCADE CLOSED": [(4, 12, 14, 0), (8, 12, 13, 0), (12, 12, 15, 0)], "CORNER STORE": [(1, 0, 12, 0), (8, 6, 14, 0), (12, 4, 4, 0)],
+ "GOODNIGHT CREW": [(4, 4, 7, 0), (6, 0, 8, 0), (12, 4, 5, 0)]}      # PORCH LIGHT: none
 def q(s): return '"%s"' % s
 def song(s):
     name, bpm, key, sc, lp, pr, bs, bp, vol, lay, c1, w1, c2, w2, bl, main, mid, top = s
     vol = (min(100, round(vol[0]*1.4)), vol[1], min(100, round(vol[2]*{"SUB": .56, "808": .62, "MOOG": .95, "DUSTY": 1.0, "UPRIGHT": 1.5}.get(bs, 1))), min(100, round(vol[3]*1.35)))      # the balance of the sketches: the drums over the pads, the bass under them
-    a, b = C(c1), C(c2); main, *as_ = main.split("@"); lps = main == "loop"; kit = KN.index(dict(zip(L, "CLOUD FAT LAZY CLAPS BOSSA DRY DUST DEEP".split()))[lp] if lps else (as_ or [main])[0])
+    a, b = C(c1), C(c2); main, *as_ = main.split("@"); lps = main == "loop"; kit = KN.index((as_ or [main])[0])
     atm = [keys(a, w1), keys(a, w2), keys(b, (w2[0], w2[1])), keys(a[:2] if name != "SECOND SIDE" else [a[2], a[0]], ("HOLD", "SING"))]
     bas = [low(a, (bl[0], "ONE" if bl[0].isupper() else "one")), low(a, bl), low(b, (bl[1], bl[0])), "."*32]
     dr = [DR["none"] if lps else DR[main], DR[mid], DR[top], DR["gone"] if lps else DR["bd"]]

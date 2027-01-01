@@ -12,21 +12,28 @@ static volatile uint8_t brk_busy;                /* something sounds, though the
 static uint32_t brk_off;                         /* sixteenths added to the clock's, after a slice, until the bar line */
 
 /* how much of the break a key loops, in slices. The codes 1..8 are halves, as they were always saved */
-#define NKL 9
-static const uint8_t KLO[NKL] = {9, 10, 1, 2, 3, 4, 6, 8, 11};
+#define NKL 10                                    /* 0: a chop lasts what its key does; for the others, one slice */
+static const uint8_t KLO[NKL] = {0, 9, 10, 1, 2, 3, 4, 6, 8, 11};
 static float klen(uint8_t c) { return c == 9 ? 0.125f : c == 10 ? 0.25f : c == 11 ? 8.0f : (float)(c < 1 ? 2 : c > 8 ? 8 : c) * 0.5f; }
 #define KDEC(k) ((k)->decay & 15u)               /* the decay's byte: its high half is where in the slice the loop starts, sixteenths of it */
 #define KSTART(k) ((k)->decay >> 4)
+#define KCHOP(s) (kset[s].mode == KM_CHOP)
+/* a loop of ours goes to the song's key by itself, the shortest way; PITCH is on top of that */
+static int brk_auto(void)
+{
+    static const uint8_t MINOR[NSCALE] = {0, 5, 7, 0, 5, 9, 2};      /* from a scale's root to that of the minor with its notes, or nearly */
+    return st.scn < NBREAKS ? (sc_root + 2 + MINOR[sc_type] + 30 - BREAKS[st.scn].key) % 12 - 6 : 0;
+}
 
 static void bt_cell(btk_t *t, uint32_t p, uint16_t keep, uint16_t put) { t->c[p] = (uint16_t)((t->c[p] & keep) | put); }
 
 static float break_frame(float spb)
 {
     static uint32_t seen = ~0u, until, now, prev, roll_t, half_t;
-    static int8_t was_h = -1, pend = -1, hand = -1, seq = -1, src_was = -1;
+    static int8_t was_h = -1, pend = -1, hand = -1, seq = -1, src_was = -1, tail = -1;      /* tail: the chop that is going away */
     static uint8_t now_rev, prev_rev, roll_was, half_was, open_ = 1, glitch;
-    static float env = 1.0f, skew, last, res, roll_p, half_p, ra = 1.0f, og = 1.0f;
-    static int8_t tr_was;
+    static float env = 1.0f, skew, last, res, roll_p, half_p, ra = 1.0f, pr = 1.0f, og = 1.0f, rel = 1.0f;
+    static int8_t tr_was = 99;
     const uint32_t len = brk_len, n16 = brk_n16, clock = (uint32_t)(song >> 32);
     const float cell = (float)len / 16.0f, src = (float)len / (float)n16;       /* a key's slice; a sixteenth */
     const float x = (float)(uint32_t)(song >> 8 & 0xFFFFFFu) / 16777216.0f * spb;
@@ -34,7 +41,7 @@ static float break_frame(float spb)
     int jump = 0, step_new = 0, hit = 0;
 
     if (brk_fresh) {
-        brk_fresh = 0; seen = ~0u; pend = hand = seq = -1; was_h = st.slice; brk_off = 0; roll_was = half_was = 0; open_ = 1; brk_fx = 0; glitch = 0;
+        brk_fresh = 0; seen = ~0u; pend = hand = seq = tail = -1; was_h = st.slice; brk_off = 0; roll_was = half_was = 0; open_ = 1; brk_fx = 0; glitch = 0;
         if (play && was_h >= 0) pend = was_h;    /* a key already down when PLAY comes */
         jump = 1;
     }
@@ -50,13 +57,14 @@ static float break_frame(float spb)
             hand = pend; pend = -1; hit = jump = 1;
             held_pos = 0.0f; env = 1.0f; skew = play && brk_snap ? gx : 0.0f;
             const float s = klen(kset[hand].len) * (float)n16 / 16.0f;
-            until = clock + (s <= 1.0f ? 1u : (uint32_t)(s + 0.99f));
+            until = clock + (s <= 1.0f || (KCHOP(hand) && !kset[hand].len) ? 1u : (uint32_t)(s + 0.99f));
         }
-    } else if (hand >= 0 && h != hand) {
-        const float out = klen(kset[hand].len) * spb * (float)n16 / 16.0f;
-        if (!play ? held_pos >= out - 1.0f : step_new && (int32_t)(clock - until) >= 0) {
+    } else if (hand >= 0 && (h != hand || (KCHOP(hand) && kset[hand].len))) {
+        const int free_ = KCHOP(hand) && !kset[hand].len;      /* as long as the key: let go, it goes, but for the shortest of taps */
+        const float out = klen(kset[hand].len) * spb * (float)n16 / 16.0f, went = free_ ? held_pos / spb * 16.0f / (float)n16 : klen(kset[hand].len);
+        if (free_ && (!play || btk.only) ? held_pos >= 0.06f * SR : !play ? held_pos >= out - 1.0f : step_new && (int32_t)(clock - until) >= 0) {
             if (play) {                          /* the break goes on from where the slice ended, until the bar line */
-                brk_off = ((uint32_t)(((float)hand + klen(kset[hand].len)) * (float)n16 / 16.0f + 0.5f) % n16 + n16 - clock % n16) % n16;
+                brk_off = ((uint32_t)(((float)hand + went) * (float)n16 / 16.0f + 0.5f) % n16 + n16 - clock % n16) % n16;
                 if (st.rec) { btk_t *t = &btk; const uint32_t n = t->bars * 16u; for (uint32_t p = clock % n; p < n && (t->c[p] & 31u) && !(t->c[p] & BT_HIT); p++) bt_cell(t, p, 0xFFC0u, 0); }
             }
             hand = -1; jump = 1;
@@ -97,10 +105,25 @@ static float break_frame(float spb)
     brk_fx = (pads >> KP_TAPE & 1u ? 1u << FX_TAPESTOP : 0u) | (pads >> KP_GATE & 1u ? 1u << FX_GATE16 : 0u) | (pads >> KP_DUB & 1u ? 1u << FX_DELAY : 0u) | (glitch == 3 ? 1u << FX_CRUSH : 0u);
     const int rev = (pads >> KP_REV & 1u) ^ (glitch == 4);
     const int half = (pads >> KP_HALF & 1u) || glitch == 5;
-    int slice = hand >= 0 ? hand : seq >= 0 ? seq : play ? loop_slice : -1;
+    int slice = hand >= 0 ? hand : seq >= 0 ? seq : play ? loop_slice : -1, going = 0;
+    if (slice >= 0) tail = (int8_t)(KCHOP(slice) ? slice : -1);
+    else if (tail >= 0 && (!play || btk.only)) { slice = tail; going = 1; }      /* nothing under it: it goes away in its own time */
+    else tail = -1;
+    if (slice >= 0 && KCHOP(slice)) {
+        const float out = klen(kset[slice].len) * spb * (float)n16 / 16.0f;
+        if (kset[slice].len) going = held_pos >= out;        /* a LENGTH is a length, however long the key was down */
+        if (!going) rel = 1.0f;
+        else {
+            static uint8_t r_was = 255; static float rk_;
+            if (r_was != KDEC(&kset[slice])) { r_was = KDEC(&kset[slice]); rk_ = fm_expf(-6.9f / (SR * 0.012f * fm_exp2f(0.6f * (float)r_was))); }
+            rel *= rk_;
+            if (rel < 0.0007f) { rel = 0.0f; if (slice == tail && hand < 0 && seq < 0) { tail = -1; slice = -1; src_was = -1; } }
+        }
+    }
     if (slice != src_was) { if (hand < 0 && seq < 0 && slice >= 0) { held_pos = 0.0f; env = 1.0f; skew = 0.0f; } src_was = (int8_t)slice; jump = 1; }
 
-    if (VS(V_BREAK).tr != tr_was) { tr_was = VS(V_BREAK).tr; ra = fm_exp2f((float)tr_was / 12.0f); }
+    { const int tr = VS(V_BREAK).tr + brk_auto(); if (tr != tr_was) { tr_was = (int8_t)tr; pr = fm_exp2f((float)tr / 12.0f); } }
+    ra = pr * brk_rate;                          /* pr: its pitch; ra: its samples to one of ours */
     if (step_new) {                              /* the loop goes on under it all */
         const uint32_t s = (clock + brk_off) % n16;
         prev = now % n16; prev_rev = now_rev;
@@ -109,7 +132,6 @@ static float break_frame(float spb)
         open_ = !btk.only;
     }
     if (!play && slice < 0) { brk_busy = fm_fabsf(res) > 0.0002f; res += jump ? last : 0.0f; res *= 0.985f; last = 0.0f; return res; }
-    if (fill_on && slice < 0) { last = fill_read(spb, (clock + brk_off) % n16, x, n16, src, ra); return last; }
     brk_busy = 1;
 
     /* ---- where it is read */
@@ -121,7 +143,7 @@ static float break_frame(float spb)
     if (roll && roll != roll_was) { roll_t = play ? (uint32_t)x : 0u; roll_p = k ? start : (float)(now % n16) * src; jump = 1; }
     if (!roll && roll_was) jump = 1;
     roll_was = (uint8_t)roll;
-    if (half && !half_was && !k) { half_t = 0; half_p = (float)(now % n16) * src + x; }
+    if (half && !half_was && !k) { half_t = 0; half_p = (float)(now % n16) * src + x * ra; }
     if (half != half_was) jump = 1;
     half_was = (uint8_t)half;
 
@@ -138,8 +160,9 @@ static float break_frame(float spb)
         const float L = klen(k->len), out = spb * (float)n16 / 16.0f * L, lsrc = cell * L;
         brk_key = (uint8_t)slice; brk_src = (uint8_t)((uint32_t)slice * n16 / 16u);
         float at = held_pos;
+        const int chop = k->mode == KM_CHOP;
         int back = (k->mode == KM_REVERSE) ^ rev;
-        if (k->mode != KM_ONESHOT) {             /* the first time round is shorter by as much as the press was late: then it is on the grid */
+        if (k->mode != KM_ONESHOT && !chop) {    /* the first time round is shorter by as much as the press was late: then it is on the grid */
             const float per = out - skew;
             if (held_pos >= per && skew > 0.0f) { held_pos -= per; skew = 0.0f; }
             const float period = k->mode == KM_PINGPONG ? 2.0f * out : out;
@@ -149,6 +172,12 @@ static float break_frame(float spb)
         }
         const float r = k_ra * ra * (half ? 0.5f : 1.0f), y = at * r, g = fm_clampf(at / 32.0f, 0.0f, 1.0f);
         brk_ph = (uint8_t)(fm_clampf(at / out, 0.0f, 1.0f) * 255.0f);
+        if (chop) {                              /* the record goes on from there, past the slice and round again */
+            float p = back ? start + cell - y : start + y;
+            while (p >= (float)len) p -= (float)len;
+            while (p < 0.0f) p += (float)len;
+            b = brk_at(p) * rel;
+        } else
         if (k->mode == KM_ONESHOT) b = y < lsrc ? brk_at(back ? start + lsrc - y : start + y) * fm_clampf((lsrc - y) / 64.0f, 0.0f, 1.0f) : 0.0f;
         else {
             b = read_way(start, lsrc, y, back);
@@ -156,7 +185,7 @@ static float break_frame(float spb)
             if (left < 32.0f && held_pos + 33.0f > out) b *= fm_clampf(left / 32.0f, 0.0f, 1.0f);
         }
         b *= g;
-        if (KDEC(k)) {                           /* 1: two seconds ... 10: a tick */
+        if (KDEC(k) && !chop) {                           /* 1: two seconds ... 10: a tick */
             static uint8_t d_was; static float dk_;
             if (d_was != KDEC(k)) { d_was = (uint8_t)KDEC(k); dk_ = 1.0f / (2.0f * fm_exp2f(-0.5f * (float)(d_was - 1)) * SR); }
             env = flush(env - env * dk_);
@@ -171,11 +200,18 @@ static float break_frame(float spb)
         const uint32_t at = now % n16;
         brk_src = (uint8_t)at; brk_key = (uint8_t)(at * 16u / n16);
         brk_ph = (uint8_t)((n16 > 16u ? (float)(at & 1u) * 0.5f + x / spb * 0.5f : x / spb) * 255.0f);
-        const float ps = ra > 1.0f ? src : src * ra;                /* higher: its own sixteenth, sooner over, and its end held while it fades; never the next hit */
+        const float ps = pr > 1.0f ? src : src * pr;                /* higher: its own sixteenth, sooner over, and its end held while it fades; never the next hit */
+        if (st.scn < NBREAKS && !now_rev && !prev_rev) {            /* notes that ring: an eighth at a time, so that a change of tempo is mended half as often, and softly */
+            const uint32_t odd = at & 1u, e0 = at - odd;
+            const float xx = x + (float)odd * spb;
+            b = read_way((float)e0 * src, 2.0f * ps, xx * ra, 0);
+            if (xx < 160.0f) { const float w = xx / 160.0f; b = b * w + read_way((float)(prev % n16 & ~1u) * src, 2.0f * ps, (2.0f * spb + xx) * ra, 0) * (1.0f - w); }
+        } else {
         b = read_way((float)at * src, ps, x * ra, now_rev);
         if (x < 36.0f) {                         /* crossfade from the sixteenth before; the hits begin 40 samples in, whole (tools/grid_breaks.py) */
             const float w = x / 36.0f;
             b = b * w + read_way((float)(prev % n16) * src, ps, (spb + x) * ra, prev_rev) * (1.0f - w);
+        }
         }
         og += ((open_ ? 1.0f : 0.0f) - og) * 0.02f;
         b *= og;

@@ -110,7 +110,9 @@ static void shape_reset(void) { for (int i = 0; i < SH_SCAT; i++) shape[i] = i =
 
 
 /* how each white key loops its slice */
-enum { KM_LOOP, KM_PINGPONG, KM_REVERSE, KM_ONESHOT, NKMODE };
+/* CHOP: it sounds while its key is down, or for its LENGTH, and then goes away as its RELEASE says; the others go round and round */
+enum { KM_CHOP, KM_LOOP, KM_PINGPONG, KM_REVERSE, KM_ONESHOT, NKMODE };
+#define KEY0 ((keyset_t){0, 0, KM_CHOP, 9})
 typedef struct { uint8_t len; int8_t pitch; uint8_t mode, decay; } keyset_t;
 static keyset_t kset[16];
 enum { SM_BRK, SM_PAD, SM_BASS, SM_SHOT, SM_DRUM, SM_MAIN, NSM };
@@ -154,6 +156,7 @@ static uint32_t brk_steps_of(uint32_t i, uint32_t len)       /* user loops under
     return i < NBREAKS ? BREAKS[i].steps : len < 44100u ? 16u : 32u;
 }
 static volatile uint32_t brk_n16 = 32;
+static volatile float brk_rate = 1.0f;           /* its samples to one of ours: each loop is kept at its own rate */
 
 /* the break is decoded a few samples per frame, well ahead of the playhead: no stall on a scene change */
 static struct { const uint8_t *d; adpcm_t a; volatile uint32_t k, n; } ld;
@@ -188,7 +191,7 @@ static void brk_load(uint32_t i, int now)
         ld.n = n;
     }
     LD_FENCE();
-    brk_n16 = brk_steps_of(i, n);
+    brk_n16 = brk_steps_of(i, n); brk_rate = i < NBREAKS ? BREAKS[i].rate : 1.0f;
     brk_len = n;
 }
 #ifdef PLAT_HOST
@@ -202,7 +205,6 @@ static int brk_whole(void)                   /* for the tests: the break in memo
 #endif
 
 
-static int brk_two(uint32_t i) { return i < NBREAKS && BREAKS[i].steps == 32u; }
 static void scene_enter(uint32_t i, int now)
 {
     if (!brk_size(i)) i = 0;
@@ -218,7 +220,7 @@ static void scenes_init(void)
     /* degrees in D minor: 0 = D, 1 = E, 2 = F, 3 = G, 4 = A, 5 = Bb, 6 = C. Each step is {degree, type, accidental}; types
      * 0 m7, 12 maj. The rounds follow one shape: tonic, a major chord a tone or two below, a minor chord of a foreign root,
      * back to the tonic, the same major chord again, then a fourth or sixth, and a minor chord that slips down by a semitone. */
-    static const int8_t prog[NBREAKS][NSTEPS][3] = {
+    static const int8_t prog[8][NSTEPS][3] = {
         {{0, 0, 0}, {6, 12, 0}, {3, 0, -1}, {0, 0, 0}, {6, 12, 0}, {3, 0, 0}, {4, 0, 0}, {4, 0, -1}},
         {{0, 0, 0}, {6, 12, 0}, {6, 0, -1}, {0, 0, 0}, {6, 12, 0}, {3, 0, 0}, {1, 0, 0}, {1, 0, -1}},
         {{0, 0, 0}, {5, 12, 0}, {3, 0, 0}, {0, 0, 0}, {5, 12, 0}, {1, 0, 0}, {6, 0, 0}, {6, 0, 1}},
@@ -228,9 +230,9 @@ static void scenes_init(void)
         {{1, 0, 0}, {4, 0, 0}, {0, 0, 0}, {5, 12, 0}, {3, 0, 0}, {4, 0, 0}, {0, 0, 0}, {0, 0, 0}},
         {{0, 0, 0}, {3, 0, 0}, {6, 12, 0}, {2, 12, 0}, {5, 12, 0}, {1, 0, 0}, {4, 0, 0}, {4, 0, 0}},
     };
-    static const uint8_t space[NBREAKS] = {45, 35, 60, 50, 55, 30, 45, 65};
+    static const uint8_t space[8] = {45, 35, 60, 50, 55, 30, 45, 65};
     for (uint32_t i = 0; i < NALL; i++) {
-        uint32_t k = i < NBREAKS ? i : (i - NBREAKS) % 5u;      /* each break its own round; the user slots take the first five in turn */
+        uint32_t k = i % 8u;
         for (int n = 0; n < NSTEPS; n++) {
             scene[i].prog[n] = prog[k][n][0];
             scene[i].type[n] = (uint8_t)prog[k][n][1];
@@ -442,7 +444,9 @@ static float brk_at(float p)
     p += (float)brk_len - mod_wob[MB_BREAK];     /* the LFO's wobble: read a little behind, more and less */
     uint32_t len = brk_len, i = (uint32_t)p % len;
     float f = p - (float)(uint32_t)p;
-    return ((float)brk_pcm[i] * (1.0f - f) + (float)brk_pcm[(i + 1u) % len] * f) / 32768.0f;
+    const uint32_t i1 = i + 1u < len ? i + 1u : 0u, i2 = i1 + 1u < len ? i1 + 1u : 0u;
+    const float a = (float)brk_pcm[i ? i - 1u : len - 1u], b = (float)brk_pcm[i], c = (float)brk_pcm[i1], d = (float)brk_pcm[i2];      /* a curve through four: a straight line between two whistles at these rates */
+    return (b + 0.5f * f * (c - a + f * (2.0f * a - 5.0f * b + 4.0f * c - d + f * (3.0f * (b - c) + d - a)))) * (1.0f / 32768.0f);
 }
 
 /* a place to read in the break, and how loud */
@@ -501,34 +505,11 @@ static uint32_t vary_pick(uint32_t step, uint32_t n16, uint32_t much)
     return (uint32_t)((int32_t)(step + n16) + jump + swap) % n16;
 }
 
-/* ---- fills: a bar made of the break's own kick, snare and ghost note, then the break again. PRESETS while
- * playing brings the new break in through one, at the same tempo ---- */
-#define NFILL 5
-static volatile uint8_t fill_req;            /* 1..NFILL: asked for, waiting for the bar line */
-static volatile uint8_t fill_on, fill_kind, fill_next;
-static float fill_read(float spb, uint32_t step, float x, uint32_t n16, float src, float ra)
-{
-    /* K kick, S snare, s soft snare, g ghost, r the snare twice */
-    static const char *const F[NFILL] = {"K.S.gggsSsSSg.Ks", "KgKgSgKgKgKgSggS", "S.ggK.sKgKsgS.SS",
-                                         "K.sSgsK.sSgsSsSS", "K..KS.g.ssSSrrrr"};
-    uint32_t k = step % 16u;
-    char c = F[fill_kind % NFILL][k];
-    if (c == '.') return 0.0f;
-    int w = c == 'K' ? 0 : c == 'g' ? 2 : 1;
-    uint32_t at = st.scn < NBREAKS ? BRKHIT[st.scn][w] : w == 0 ? 0u : w == 1 ? 4u : 2u;
-    at %= n16;
-    float g = c == 's' ? 0.55f : c == 'g' || c == 'r' ? 0.8f : 1.0f, L = spb;
-    if (c == 's' || c == 'r') g *= 0.7f + 0.3f * (float)k / 15.0f;
-    if (c == 'r') { L = spb * 0.5f; if (x >= L) x -= L; }
-    brk_key = (uint8_t)(at * 16u / n16);
-    brk_src = (uint8_t)at;
-    return read_at(piece((float)at * src, ra > 1.0f ? src : src * ra, x * ra)) * g * fm_clampf((L - x) / 40.0f, 0.0f, 1.0f);
-}
-
 /* ---- the bass, synthesised: line 0 hits with the break's kick, the others are two-bar lines on the chord ---- */
 static int32_t cur_chord = -1;
 static uint32_t cur_sig;                     /* the same with the pads: a chord replayed with another pad sounds again */
 #define NBASSL 8
+#define BASS_KICKS 0x04410041u                    /* line 0: where a slow kick would be */
 static volatile uint16_t pad_pcs;                   /* the pitch classes of the chord sounding, one bit each (the keys' lights) */
 static volatile int16_t bass_nt = -1;               /* the same, the note itself */
 static volatile float bass_lvl;
@@ -544,7 +525,7 @@ typedef struct { uint8_t at; int8_t iv; uint8_t len; } bnote_t;
     {{2,0,2}, {6,0,2}, {10,0,2}, {14,0,2}, {18,0,2}, {22,0,2}, {26,0,2}, {30,0,2}}, \
     {{2,0,1}, {3,0,1}, {6,0,1}, {7,0,1}, {10,0,1}, {11,0,1}, {14,12,1}, {18,0,1}, {19,0,1}, {22,0,1}, {26,0,1}, {30,10,1}}, \
     {{0,0,30}}
-static const bnote_t BLINE[NBREAKS][NBASSL - 1][12] = {
+static const bnote_t BLINE[8][NBASSL - 1][12] = {
     {   /* OLLIE */
         {{0,0,7}, {8,0,4}, {16,0,7}, {26,-2,5}},
         {{0,0,3}, {7,0,1}, {8,0,2}, {10,99,3}, {16,0,3}, {19,0,3}, {24,0,2}, {26,99,3}, {31,0,1}},
@@ -663,8 +644,7 @@ static float bass_voice(float spb)
         int32_t at = (int32_t)(uint32_t)(song >> 32);
         if (at != seen) {
             seen = at;
-            uint32_t kicks = st.scn < NBREAKS ? KICKS[st.scn] : 0x11111111u;
-            if (kicks >> (brk_src & 31u) & 1u) {
+            if (BASS_KICKS >> ((uint32_t)at & 31u) & 1u) {
                 const int32_t m = bs_tr(root, VS(V_BASS).tr); bnt = m;
                 bpc = (m % 12 + 12) % 12;
                 to = inc = 440.0f * fm_exp2f((float)(m - 69) / 12.0f) / SR;
@@ -681,7 +661,7 @@ static float bass_voice(float spb)
             const float lspb = spb;
             const int32_t tr = VS(V_BASS).tr;
             if (at != bs_skip) {
-            const bnote_t *n = line < NBASSL ? BLINE[st.scn % NBREAKS][line - 1u] : 0;
+            const bnote_t *n = line < NBASSL ? BLINE[st.scn % 8u][line - 1u] : 0;
             if (!n) {                                         /* a line of yours */
                 const ptk_t *u = &bul[line - NBASSL];
                 const uint32_t nn = u->bars * 16u, row = idx % nn;
@@ -752,7 +732,7 @@ static float bass_frame(float spb)
 enum { SP_LEVEL, SP_TUNE, SP_LEN, SP_FILT, NSP };
 static volatile uint8_t smpp[NSHOTS][NSP];
 static void smp_reset(int i) { smpp[i][SP_LEVEL] = 70; smpp[i][SP_TUNE] = 50; smpp[i][SP_LEN] = 100; smpp[i][SP_FILT] = 50; }
-static struct { const uint8_t *d; uint32_t n; adpcm_t ad; float a, b, g, fade, ph, inc, env, k, fk, z[2]; uint8_t i, tick; int8_t tr, mode; float o; } sh[NSHOTV];
+static struct { const uint8_t *d; uint32_t n; adpcm_t ad; float a, b, c, e, g, fade, ph, inc, env, k, fk, z[2]; uint8_t i, tick; int8_t tr, mode; float o; } sh[NSHOTV];
 #define SBANK 11u                                 /* the black keys: two banks of eleven */
 static uint32_t sh_next;
 static float sh_res;
@@ -788,7 +768,7 @@ static float shots_frame(void)
             if (i == NSHOTV) i = sh_next++ % NSHOTV;
             if (sh[i].d) sh_res += sh[i].o;      /* it was sounding: no step */
             sh[i].d = SHOTS[k].d; sh[i].n = SHOTS[k].len; sh[i].i = (uint8_t)k;
-            sh[i].ad = (adpcm_t){0, 0, 0}; sh[i].a = sh[i].b = 0.0f; sh[i].ph = 0.0f;
+            sh[i].ad = (adpcm_t){0, 0, 0}; sh[i].a = sh[i].b = sh[i].c = sh[i].e = 0.0f; sh[i].ph = 0.0f;
             sh[i].env = 1.0f; sh[i].fade = 0.0f; sh[i].z[0] = sh[i].z[1] = 0.0f;
             sh[i].tr = shot_tr; sh[i].tick = 0;
             shot_set((int)i);
@@ -803,11 +783,12 @@ static float shots_frame(void)
         while (sh[i].ph >= 1.0f && sh[i].d) {
             sh[i].ph -= 1.0f;
             if (sh[i].ad.pos >= sh[i].n) { sh[i].d = 0; break; }
-            sh[i].a = sh[i].b;
-            sh[i].b = (float)ad_next(&sh[i].ad, sh[i].d) / 32768.0f;
+            sh[i].a = sh[i].b; sh[i].b = sh[i].c; sh[i].c = sh[i].e;
+            sh[i].e = (float)ad_next(&sh[i].ad, sh[i].d) / 32768.0f;
         }
         if (!sh[i].d) continue;
-        float x = (sh[i].a + (sh[i].b - sh[i].a) * sh[i].ph) * sh[i].g * sh[i].env;
+        const float a = sh[i].a, b = sh[i].b, c = sh[i].c, d = sh[i].e, f = sh[i].ph;      /* a curve through four */
+        float x = (b + 0.5f * f * (c - a + f * (2.0f * a - 5.0f * b + 4.0f * c - d + f * (3.0f * (b - c) + d - a)))) * sh[i].g * sh[i].env;
         if (sh[i].mode)
             for (int n = 0; n < 2; n++) { sh[i].z[n] = flush(sh[i].z[n] + (x - sh[i].z[n]) * sh[i].fk); x = sh[i].mode > 0 ? x - sh[i].z[n] : sh[i].z[n]; }
         out += sh[i].o = x;
@@ -974,7 +955,7 @@ static float free16;                         /* the effects' clock while stopped
 
 static void engine_frame(float *outl, float *outr)
 {
-    if (st.restart) { st.restart = 0; brk_fresh = 1; bs_skip = -1; song = ck_from; song_from = (uint32_t)(song >> 36); ck_from = 0; loop_org = 0; cur_chord = -1; pad_skip = PAD_NONE; loop_at = loop_skip = -1; fill_on = fill_req = 0; }
+    if (st.restart) { st.restart = 0; brk_fresh = 1; bs_skip = -1; song = ck_from; song_from = (uint32_t)(song >> 36); ck_from = 0; loop_org = 0; cur_chord = -1; pad_skip = PAD_NONE; loop_at = loop_skip = -1; }
     if (st.playing) { rec_frame(); loop_frame(); }
     static uint32_t slow;                    /* what only moves with a knob is worked out every four samples, each at its turn */
     slow++;
@@ -1114,7 +1095,7 @@ static void engine_frame(float *outl, float *outr)
     dl += (fl - dl) * 0.35f;
     dr += (fr - dr) * 0.35f;
     float tl = fl + (fl - dl) * air, tr = fr + (fr - dr) * air;
-    float ab = fm_fabsf(b) + fm_fabsf(dk);           /* the break and the kick duck the pads and the bass */
+    float ab = (st.scn < NBREAKS ? 0.0f : fm_fabsf(b)) + fm_fabsf(dk);      /* the kick ducks the pads and the bass, and so does a loop of yours, that may be drums */
     if (!(duck_env >= 0.0f && duck_env < 99.0f)) { duck_env = 0.0f; pad_heal++; }
     duck_env += (ab - duck_env) * (ab > duck_env ? 0.01f : 0.0008f);
     float duck = 1.0f - fm_clampf(fm_clampf(duck_env, 0.0f, 0.45f) * pump, 0.0f, 0.9f);
@@ -1215,8 +1196,8 @@ static void engine_frame(float *outl, float *outr)
     for (int i = 0; i < NT && (FX_KEEP >> FX_CYMBAL & 1u); i++) if (fxg[i][FX_CYMBAL] > cg) cg = fxg[i][FX_CYMBAL];
     if (FX_KEEP >> FX_CYMBAL & 1u) cymbal_frame(spb, cg, &cl, &cr);
     else (void)cg;
-    const float side = glue_side(dk, bl, spb);
-    float l = bl * glue_bk + (pl + sl + cl + lyr[0]) * side + ql * glue_bs + gl, r = br * glue_bk + (pr + sr + cr + lyr[1]) * side + qr * glue_bs + gr;
+    const float side = glue_side(dk, st.scn < NBREAKS ? 0.0f : bl, spb);
+    float l = bl * (st.scn < NBREAKS ? side : glue_bk) + (pl + sl + cl + lyr[0]) * side + ql * glue_bs + gl, r = br * (st.scn < NBREAKS ? side : glue_bk) + (pr + sr + cr + lyr[1]) * side + qr * glue_bs + gr;
     const float up = live_build(&l, &r);                     /* the tails go on when it cuts */
     static lim_t lw = {.g = 1.0f}, lm = {.g = 1.0f};
     wl = e * 0.7f + wl * wet; wr = e * 0.7f + wr * wet;
@@ -1240,21 +1221,14 @@ static void engine_frame(float *outl, float *outr)
         song += (uint32_t)(4294967296.0f * ck_nudge / spb);
         if ((uint32_t)(song >> 36) != before) {      /* the bar line */
             live_bar();
-            if (fill_on) {
-                fill_on = 0;
-                if (st.scn_next != st.scn) {          /* the new break, at the tempo we were going */
-                    float keep = st.bpm;
-                    uint32_t old = st.scn;
-                    uint16_t own = scene[old].bpm;
-                    scene_enter(st.scn_next, 0);
-                    scene[old].bpm = own;
-                    st.bpm = keep;
-                    brk_off = 0;                      /* the song's position is everybody's: it goes on */
-                }
-            } else if (fill_req || (st.scn_next != st.scn && !(brk_two(st.scn_next) && !((uint32_t)(song >> 36) & 1u)))) {      /* a break of two bars comes in on its first */
-                fill_kind = fill_req ? (uint8_t)(fill_req - 1u) : fill_next++;
-                fill_req = 0;
-                fill_on = 1;
+            if (st.scn_next != st.scn) {          /* another loop, at the tempo we were going */
+                const float keep = st.bpm;
+                const uint32_t old = st.scn;
+                const uint16_t own = scene[old].bpm;
+                scene_enter(st.scn_next, 0);
+                scene[old].bpm = own;
+                st.bpm = keep;
+                brk_off = 0;                      /* the song's position is everybody's: it goes on */
             }
         }
     }
