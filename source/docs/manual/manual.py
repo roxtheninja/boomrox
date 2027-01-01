@@ -42,7 +42,7 @@ page("What it is", "A machine for boombap and lofi", f"""
 ("LOFI", "The whole mix through a record, a cassette, an old sampler or something worn out."),
 ("SAMPLES", "22 real recordings: a lighter, smoke, a siren, a sword, scratches, wheels. Each keeps the note you give it."), cls="big")}
 <p class="chips"><span>16 effects, each on the tracks you choose</span><span>Sidechain</span><span>Build-ups</span><span>Mutes on the bar</span><span>7 scales in any key</span><span>6 projects</span><span>MIDI clock in and out</span></p>
-{box("Where it has been tried", "In the simulator, which runs the same code. Not yet on a real FM-1, where 0.4.0 overloaded the processor; this version is meant to correct that. GLO, twice, shows how yours is doing.")}""")
+{box("Where it has been tried", "0.4.1 on a real FM-1, without dropouts. This version, which makes the same sound for less work, in the simulator only. GLO, twice, shows how yours is doing.")}""")
 
 KN = lambda n: f'<div class="knb"><i></i>{n}</div>'
 BT = lambda n: f'<b class="k">{n}</b>'
