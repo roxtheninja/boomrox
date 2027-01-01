@@ -829,7 +829,8 @@ static SMALL void draw_eng_strip(int e)
     const int loop = e == E_PAD || (e == E_BASS && !(eng_steps >> e & 1u)), rc = pt_on(e);
     if (loop) {                              /* PADS and BASS: what REC does next */
         a = rc == 1 ? "THE LOOP STARTS WITH IT   REC: CANCEL" : rc ? "REC AGAIN: IT LOOPS   SEL+REC: OVER" : pt_count(e) ? "REC: NEW LOOP   SEL+REC: CLEAR" : e == E_PAD ? "REC, PLAY, REC: IT LOOPS" : "REC, PLAY NOTES, REC: IT LOOPS";
-        if (!key_scale) b = rc ? "ALL THE KEYS PLAY   SEL+10: HOLD" : e == E_BASS ? "SEL+BLACK: SOUND...  SEL+PLAY: IDEAS" : "SEL+BLACK: COLOUR... SEL+PLAY: DICE";
+        if (!key_scale && ((plat_buttons() >> B_SEL & 1u) || ui.alt)) b = e == E_BASS ? "BLACK 1-4: SOUND  10: HOLD  11: CLEAR" : "BLACK 1-8: COLOUR 9: NOTES 10: HOLD";
+        else if (!key_scale) b = rc ? "ALL THE KEYS PLAY   SEL+10: HOLD" : e == E_BASS ? "SEL+BLACK: SOUND...  SEL+PLAY: IDEAS" : "SEL+BLACK: COLOUR... SEL+PLAY: DICE";
         else b = e == E_BASS ? (rc ? "HOLD 5: ACCENT  6: SLIDE  7 8: OCTAVE" : "1-4: SOUND  5-8: HOLD  SEL+PLAY: IDEAS") : rc ? "BLACK 1-8: COLOUR   9: CHORDS/NOTES" : "1-8: COLOUR  9: NOTES  SEL+PLAY: DICE";
     }
     hint(6, 2, a);

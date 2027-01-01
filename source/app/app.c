@@ -692,7 +692,7 @@ static void drum_keys(uint32_t keys, uint32_t down, int sel)
             app_say(DRN[k], DKIT[dset[k].kit % NKIT].name);
             if (!st.playing || st.rec) dr_hit[k] = 1;
             if (st.rec && st.playing) dr_write(k, 0);
-        } else if (k == 8 && sel) df_turn(1);
+        } else if (k == 8 && (sel || ui.alt)) df_turn(1);      /* SEL held, or tapped and left on */
         else if (k == 8) {                 /* this bar onto the other one, all the tracks */
             for (int t = 0; t < NDR; t++) {
                 uint32_t *w[4] = {&p[t].on, &p[t].acc, &p[t].r0, &p[t].r1};
@@ -1245,7 +1245,7 @@ static SMALL void input_run(void)
     }
     if (ui.page == PG_MIDI) { midi_knobs(alt, d1, d2, d3, d4); da = dp = ds = d1 = d2 = d3 = d4 = 0; }
     if (da && ui.page == PG_SEQ) root_turn(da);
-    else if (da && eng == E_DRUM && sel) df_turn(da);
+    else if (da && eng == E_DRUM && alt) df_turn(da);
     else if (da && eng == E_DRUM) knob(da, &dr_swing, "SWING");
     else if (da && eng == E_BASS && sel) bass_grid(da);      /* SEL + ALGORITHM: where the notes go */
     else if (da && eng == E_BASS) {
@@ -1366,7 +1366,7 @@ static SMALL void input_run(void)
     int pad_mode = pe == E_PAD;
     if (dp && (ui.page == PG_SEQ || (sel && (eng == E_PAD || eng == E_BASS)))) {      /* the scale, for the pads and the bass */
         scale_turn(dp);
-    } else if (dp && sel && eng == E_DRUM) {                /* SEL + PRESETS: the kit, whole */
+    } else if (dp && alt && eng == E_DRUM) {                /* SEL + PRESETS: the kit, whole */
         dr_kit((dset[dru.trk].kit + (dp > 0 ? 1 : NKIT - 1)) % NKIT); app_say("KIT", DKIT[dset[0].kit].name);
     } else if (dp) {
         if (pe == E_DRUM && ui.page != PG_LIVE) {            /* the pattern: it waits for the next bar */
@@ -1431,11 +1431,11 @@ static SMALL void input_run(void)
     } else if (eng_stepping()) {
         step_keys(eng, keys, keys & ~ui.keys, sel);
         step_notes(eng, keys, keys & ~ui.keys);
-    } else if (ui.page == PG_BASS) bass_keys(keys, keys & ~ui.keys, sel);
+    } else if (ui.page == PG_BASS) bass_keys(keys, keys & ~ui.keys, alt);      /* alt: SEL held, or tapped and left on */
     else if (pe == E_BASS && !key_scale) bass_keys(keys, keys & ~ui.keys, sel);
     else if (pe == E_BASS) { uint32_t w = 0; for (int i = 0; i < 16; i++) w |= 1u << WK[i]; bass_keys(keys & w, keys & ~ui.keys & w, 0); shot_keys(keys & ~ui.keys); }
     else if (pe == E_DRUM) { drum_play(keys & ~ui.keys, sel); shot_keys(keys & ~ui.keys); }
-    else if (pad_mode) pad_keys(keys, keys & ~ui.keys, sel);
+    else if (pad_mode) pad_keys(keys, keys & ~ui.keys, ui.page == PG_PAD ? alt : sel);
     else brk_keys(keys, keys & ~ui.keys);
     pad_tick();
 
@@ -1594,7 +1594,7 @@ static SMALL void input_run(void)
         if (!key_scale) klit = piano_lit() ^ (bass_nt >= 0 ? 1u << piano_of(bass_nt - 12 * bass_oct + 24) : 0u);
         else for (int i = 0; i < 16; i++) if (bass_nt >= 0 && bass_nt == bass_key(i)) klit |= 1u << WK[i];
     }
-    if (ui.page == PG_BASS && !eng_stepping() && (key_scale || sel)) {
+    if (ui.page == PG_BASS && !eng_stepping() && (key_scale || alt)) {
         for (int j = 0; j < 11; j++) klit &= ~(1u << BK[j]) | keys;
         klit |= 1u << BK[bs_snd & 3u];
         if (bl_fix(bass_pend[0] % NBASSX)) klit |= 1u << BK[8];
@@ -1605,11 +1605,11 @@ static SMALL void input_run(void)
         if (!key_scale) {
             klit = piano_lit();
             if (c >= 0) { int8_t iv[6]; const int n = IS_FREE(c) ? ch_notes(c, iv) : 1; for (int i = 0; i < n; i++) klit ^= 1u << piano_of(scale_note(c & 255) + ch_acc(c) + (i ? iv[i] : 0)); }
-            if (sel) for (int j = 0; j < 11; j++) klit &= ~(1u << BK[j]) | keys;
+            if (alt) for (int j = 0; j < 11; j++) klit &= ~(1u << BK[j]) | keys;
         } else if (c >= 0) { const int d0 = (c & 255) - 2; if (d0 >= 0 && d0 < 16) klit |= 1u << WK[d0]; if ((c >> 8 & 31) == CH_FREE) for (int b = 0; b < 15; b++) if ((c >> (16 + b) & 1) && d0 + b + 1 >= 0 && d0 + b + 1 < 16) klit |= 1u << WK[d0 + b + 1]; }
-        if (!key_scale && !sel) { }
+        if (!key_scale && !alt) { }
         else if (!pad_free) { for (int j = 0; j < 8; j++) if (COL[j] == scene[0].ltype) klit |= 1u << BK[j]; } else klit |= 1u << BK[8];
-        if (ui.hold && (key_scale || sel)) klit |= 1u << BK[9];
+        if (ui.hold && (key_scale || alt)) klit |= 1u << BK[9];
     }
     if (ui.page == PG_SMP) {                 /* the sample chosen, and the ones that sound */
         lit |= 1u << B_ARP; klit = keys | 1u << BK[ui.smp % SBANK];

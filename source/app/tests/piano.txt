@@ -28,6 +28,10 @@ press SEL
 tapkey b1
 release SEL
 expect bs_snd 1
+tap SEL
+tapkey b2
+expect bs_snd 2
+tap SEL
 # REC: F#, B, C#
 tap REC
 key b0 down
@@ -138,6 +142,16 @@ press SEL
 turn PRESET 1
 release SEL
 expect dr_kick_kit 1
+# SEL tapped and left on does the same as SEL held
+tap SEL
+expect alt 1
+tapkey b8
+expect dr_fx 3
+turn ALGO -1
+expect dr_fx 2
+tap SEL
+tapkey b8
+expect dr_fx 2
 shot piano-drums
 tap SAVE
 wait 900
