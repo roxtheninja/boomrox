@@ -5,15 +5,50 @@ sample is in it. All of them were cut, retuned, pressed and turned into 16-bit f
 
 | Files | Made from | By | Licence |
 | --- | --- | --- | --- |
-| `drums/`, `loops/` (`gen_drums.py`) | Virtuosity Drums: kick, cross-stick on the snare and on the tom, snare (DUST), shaker, hats, ride | played by Austin McMahon, recorded at Virtuosity Musical Instruments, Boston; Versilian Studios | CC0 1.0 |
-| `drums/`, `loops/`: the claps | Versilian Community Sample Library (VCSL) | Versilian Studios | CC0 1.0 |
+| `drums/` (`gen_drums.py`) | Virtuosity Drums: kick, cross-stick on the snare and on the tom, snare (DUST), shaker, hats, ride | played by Austin McMahon, recorded at Virtuosity Musical Instruments, Boston; Versilian Studios | CC0 1.0 |
+| `drums/`: the claps | Versilian Community Sample Library (VCSL) | Versilian Studios | CC0 1.0 |
 | `tones/wurli_*` (`gen_tones.py`) | Greg Sullivan E-Pianos: Wurlitzer EP200 | **Greg Sullivan** (http://www.sullivang.net/), mapped by kinwie | **CC BY 3.0** (https://creativecommons.org/licenses/by/3.0/); changed: cut, retuned, filtered |
 | `tones/cloud_*`, `warm_*`, `aah_*` | pads built by the script, from the sources of this table | BOOMROX | as their sources |
 | `tones/piano_*`, `vibes_*`, `strum_*` | VCSL: Knight upright piano, vibraphone, Strumstick | Versilian Studios | CC0 1.0 |
 | `tones/bass_*` | Meatbass, a double bass played with the fingers | Karoryfer Samples | CC0 1.0 |
-| `fx/northwind`, `thesun`, `stronger`, `traveler`, `warmcloak` (`gen_voices.py`) | voice-zero: Alana Jordan and Alan Davis Drake reading "The North Wind and the Sun" for LibriVox | the readers; collected by owentyme (https://github.com/owentyme/voice-zero) | public domain, CC0 1.0 |
-| `fx/aah`, `fx/stab` (`gen_chill.py`) | our own `tones/aah_*` and `tones/wurli_*` (Greg Sullivan, above) | BOOMROX | as their sources |
-| the other `fx/` (`gen_sounds.py`, `gen_chill.py`) | sines and noise | BOOMROX | GPL-3.0-only |
+| `fx/` but the crash, `loops/` (`gen_real.py`) | real recordings from Freesound, listed below | their authors | CC0 1.0 |
+| `fx/crash` (`gen_sounds.py`) | sines and noise | BOOMROX | GPL-3.0-only |
+
+## The recordings from Freesound
+
+Each was published there as CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) when it was taken, on 1 January 2027. They were cut, faded, levelled and brought to the rate the
+FM-1 keeps them at; the loops, moved by whole semitones too.
+
+| Used in | Recording | By | |
+| --- | --- | --- | --- |
+| lighter | Lighter Smoke.wav | Romeo_Kaleikau | https://freesound.org/s/622700/ |
+| zippo | Zippo lighter open & close #2 | RSSC | https://freesound.org/s/838151/ |
+| zippo | zippo_light_5shots.wav | vibe_crc | https://freesound.org/s/47988/ |
+| match | light_match.wav | jonesen | https://freesound.org/s/160485/ |
+| grinder | Cannibis FX | Evil_Ear_Recordings | https://freesound.org/s/524776/ |
+| paper | rolling paper roll joint.flac | kyles | https://freesound.org/s/454157/ |
+| inhale | Fumar (smoke).wav | Amekiano | https://freesound.org/s/516695/ |
+| bong | Ripping out in tha glass bong | chillaquil | https://freesound.org/s/849075/ |
+| exhale | blowing_smoke_3.wav | ivanmilic | https://freesound.org/s/513854/ |
+| cough | cough.m4a | CoolBoy00 | https://freesound.org/s/459607/ |
+| can, can | Beer Can Opening.wav | crowcountingman | https://freesound.org/s/581067/ |
+| ice | ice sounds6.wav | creeeeak | https://freesound.org/s/436971/ |
+| ollie | skateboard ollie | nolimitkid | https://freesound.org/s/515229/ |
+| siren | Hand cranked siren.wav | mikewest | https://freesound.org/s/239498/ |
+| wheels | Skateboard ride ollie then stop lift board.wav | visionear | https://freesound.org/s/540777/ |
+| sword | Sword draw unsheathe | SamsterBirdies | https://freesound.org/s/581594/ |
+| blade | Knife & Blade - Sharpen | Vrymaa | https://freesound.org/s/775019/ |
+| scratch | record_scratch.wav | simkiott | https://freesound.org/s/43404/ |
+| chirp | Scratch.wav | jameswrowles | https://freesound.org/s/274129/ |
+| rewind | Tape Rewind #1 | Hajisounds | https://freesound.org/s/679970/ |
+| needle | Record Player Needle is dropped & Vinyl crackling | Breviceps | https://freesound.org/s/556722/ |
+| tape | press button(Cassette player).wav | 220bluebulb | https://freesound.org/s/572138/ |
+| spray, spray | Aerosol Can Shake Open Spray.wav | CapsLok | https://freesound.org/s/181266/ |
+| loops: piano | Short melancholic  theme on piano | EKVelika | https://freesound.org/s/168864/ |
+| loops: guitar | LoFi Acoustic Guitar Loop 97bpm.mp3 | Dpath | https://freesound.org/s/704681/ |
+| loops: bossa | Rozenbaum Chords Bossa.wav | FullMetalJedi | https://freesound.org/s/400698/ |
+| loops: vibes | vibes | blikmusic | https://freesound.org/s/353129/ |
+| loops: sax | Sax Phrase | IENBA | https://freesound.org/s/709368/ |
 
 ## Ideas
 

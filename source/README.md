@@ -1,9 +1,9 @@
 # BOOMROX
 
 A groovebox for playing boombap and lofi live on the M-VAVE FM-1. Violet, orange and cream; the lettering is Fredoka and Bangers (OFL 1.1).
-Version 0.1 has been tried in the simulator, and not yet on a real FM-1. CPU PEAK and DROPOUTS are on GLO, twice.
+Version 0.2 has been tried in the simulator, and not yet on a real FM-1. CPU PEAK and DROPOUTS are on GLO, twice.
 
-It is ROXTECH 1.6.1 with the same architecture and handling: what was SYNTH is **PADS**, LOOPS are drum breaks, and every sound is new.
+It is ROXTECH 1.6.1 with the same architecture and handling: what was SYNTH is **PADS**, LOOPS are melodic loops to chop, and every sound is new.
 
 ## What is not ROXTECH's
 
@@ -13,8 +13,9 @@ It is ROXTECH 1.6.1 with the same architecture and handling: what was SYNTH is *
 - **LAYERS**: VINYL, TAPE, RAIN and STREET.
 - **LOFI** (`app/lofi.h`, ENV twice): the whole mix through a machine: WOW, CRUSH, TAPE, DULL, SQUASH, PUMP (the sidechain, `glue_side()`), AGE, NOISE; five to start from. At 0 it costs nothing.
   Its curves have no corner and its compressor hears little of the bass, so that it is warm and not harsh; the mix leaves room under the last limiter.
-- **LOOPS**: eight breaks made with the same kits.
-- **The samples** (ARP): two banks of eleven (OCT - and +), each at its own rate. A song may bring three, in the samples' loop.
+- **LOOPS** (`app/breaks.h`): five loops with no drums, each kept at its own rate (`BREAKS[].rate`) and with its key, so that `brk_auto()` takes it to the song's. A chop sounds while its key
+  is down, or for its LENGTH, and then fades (RELEASE). Under the chops, when asked for, the loop is mended at the tempo an eighth at a time.
+- **The samples** (ARP): two banks of eleven (OCT - and +), real recordings, each at its own rate, read with a curve through four points. A song may bring three, in the samples' loop.
 - **Twelve songs** (`app/songs.h`, written by `sketch/gen_songs.py`), in seven scales.
 - **The look** (`app/look.h`, `app/scenes.h`): four skaters on a bench at sunset; a bomb for a sign.
 - Its own save marks and package identity: it neither reads nor recognises what ROXTECH or ROXDRUM saved.
@@ -26,7 +27,7 @@ Everything else: LIVE, build-ups, the looper, SEQ's four versions, sixteen effec
 
 - **Sound first**: the sound is worked out in the interrupt and the picture in what is left. A strip of the screen is drawn only when something on it has changed. A guard measures every
   audio block: when one takes nearly all its time, or 85 % on average, the notes on top get fewer, then the dearest effects fade out. GLO, last page: CPU, DROPOUTS, GUARD, HITS.
-- The program area goes up to 0xA0000, where the user loops begin (`app_end`): 634,812 B.
+- The program area goes up to 0xC8000 (`app_end`): 798,652 B. Nothing of ours is between there and the saves, at 0xDC000.
 - What the FM-1's build refuses and the simulator does not: a constant that reads as a register's address (0x10000..), `memmove`, `strcmp` and anything else outside
   memcpy / memset / memcmp, and 64-bit division or float conversion.
 
@@ -34,7 +35,7 @@ Everything else: LIVE, build-ups, the looper, SEQ's four versions, sixteen effec
 
 `app/` on fm1-base at commit `a62027d` (`base/`, beside it). Simulator: `base/.venv/bin/python base/tools/build.py app --host`, then `app/build/host/boomrox_host SCRIPT OUTDIR`; the tests
 are `app/tests/*.txt`. Browser: `--web` (Emscripten), copied to `prebuilt/emu`. Firmware: `--release VERSION`, or GitHub's workflow.
-The sounds: `sketch/gen_drums.py`, `gen_tones.py`, `gen_voices.py`, `gen_chill.py`, `gen_sounds.py`. The manual: `docs/manual/manual.py`. The lettering and the signs: `sketch/gen_letters.py`.
+The sounds: `sketch/gen_drums.py`, `gen_tones.py`, `gen_real.py`, `gen_sounds.py`. The manual: `docs/manual/manual.py`. The lettering and the signs: `sketch/gen_letters.py`.
 
 ## Credits and licence
 

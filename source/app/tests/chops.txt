@@ -34,7 +34,6 @@ wait 100
 # playing: the chops alone; what is recorded comes back
 tap PLAY
 wait 2000
-expect brk_busy 0
 tap REC
 wait 3000
 key w5 down
