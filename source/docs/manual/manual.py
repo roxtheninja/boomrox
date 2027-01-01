@@ -30,16 +30,17 @@ two = lambda a, b, cls="": f'<div class="two {cls}"><div>{a}</div><div>{b}</div>
 box = lambda t, b: f'<div class="box"><h4>{t}</h4>{b}</div>'
 
 
+PIANO = "F G A B C D E F G A B C D E F G".split(); PBLK = "F# G# A# C# D# F# G# A# C# D# F#".split()
 page("What it is", "A machine for boombap and lofi", f"""
 <p class="lead">BOOMROX turns the M-VAVE FM-1 into a groovebox for boombap and lofi that you play live.</p>
 <p>Four engines play together, each with its own page, its own sequence and four versions of it. Under them, the crackle and the rain; over them, the machine it all seems to have been recorded on.</p>
 {rows(("PADS", "Clouds, warm tape and choirs, alone or with a string, a piano or an electric piano on top. 20 sounds, recorded and synthesised."),
-("DRUMS", "Eight kits of eight tracks: round kicks, rims, shakers. Rims instead of snares, and a little late."),
+("DRUMS", "Eight kits of eight tracks, and five ways to treat them: clean, knock, tape, sampler, room. Rims instead of snares, and a little late."),
 ("BASS", "Eight sounds, from a clean sub to a real double bass. 8 ready lines and 4 of yours. Play a line and it loops."),
 ("LOOPS", "Piano, guitar, bossa, vibraphone and sax, with no drums, chopped on the keys: each chop with its start, length, release and pitch."),
 ("LAYERS", "Vinyl, tape, rain and the street, playing by themselves under the rest."),
 ("LOFI", "The whole mix through a record, a cassette, an old sampler or something worn out."),
-("SAMPLES", "22 real recordings: a lighter, smoke, a siren, a sword, scratches, wheels. They play the scale too."), cls="big")}
+("SAMPLES", "22 real recordings: a lighter, smoke, a siren, a sword, scratches, wheels. Each keeps the note you give it."), cls="big")}
 <p class="chips"><span>16 effects, each on the tracks you choose</span><span>Sidechain</span><span>Build-ups</span><span>Mutes on the bar</span><span>7 scales in any key</span><span>6 projects</span><span>MIDI clock in and out</span></p>
 {box("Where it has been tried", "In the simulator, which runs the same code. Not yet on a real FM-1. GLO, twice, shows how yours is doing.")}""")
 
@@ -57,10 +58,10 @@ rows((B("ARP"), "The samples"), (B("SAVE"), "Projects"), (B("GLO"), "The legend:
 
 page("Your first beat", "Five minutes, seven steps", f"""
 <ol><li><b>Start.</b> Switch on. You are on LIVE. Press {B("PLAY")}: a song is ready, Golden Hour. For another, stop and press {B("SEL", "SAVE")}.</li>
-<li><b>Drums.</b> Press {B("HOME")}. Black key 10 changes the whole kit. Turn PRESETS for a pattern, or change this one: black key 1 is the kick, and the white keys are its 16 steps.</li>
+<li><b>Drums.</b> Press {B("HOME")}. Black key 10 changes the whole kit, and {B("SEL")} + black 9 what it goes through. Turn PRESETS for a pattern, or change this one: black key 1 is the kick, and the white keys are its 16 steps.</li>
 <li><b>Loops.</b> {B("HOME")} again. PRESETS changes the loop. The white keys play pieces of it, for as long as you hold them; what they do after is RELEASE.</li>
 <li><b>Pads.</b> {B("HOME")}. PRESETS changes the sound. {B("REC")}, play a few chords, one key each, {B("REC")} again: they loop. Or {B("SEL", "PLAY")}, and it makes something up.</li>
-<li><b>Bass.</b> {B("HOME")}. A note a key. {B("REC")}, play a line, {B("REC")}: it loops. PRESETS walks the ready ones.</li>
+<li><b>Bass.</b> {B("HOME")}. The keys are a piano. {B("REC")}, play a line, {B("REC")}: it loops. PRESETS walks the ready ones.</li>
 <li><b>Dust.</b> {B("ENV")} twice, and white keys 1–5: clean, vinyl, cassette, sampler, worn.</li>
 <li><b>Keep it.</b> Stop, then tap {B("SAVE")}.</li></ol>
 <div class="four">{img("drums")}{img("loops")}{img("pads")}{img("bass")}</div>
@@ -75,23 +76,25 @@ page("LIVE", "The page for performing", f"""
 <p class="small">The filter is off in the middle: left takes the highs away, right the lows. Closing it slowly and opening it on the one is half of this music.</p>""")
 
 page("DRUMS", "Eight kits, and no hurry", f"""
-{two(img("drums"), rows(("White 1–16", "The steps of the sound in hand. A tap puts one or takes it away"), ("Hold a step", "Knob 1 accent, knob 4 roll (x2 to x4)"), (B("SEL") + " + step", "Accent"), (B("SEL") + " + sound", "Mute that sound"), ("Black 10", "The next kit, whole. With SEL: only this sound")), "scr2")}
+{two(img("drums"), rows(("White 1–16", "The steps of the sound in hand. A tap puts one or takes it away"), ("Hold a step", "Knob 1 accent, knob 4 roll (x2 to x4)"), (B("SEL") + " + step", "Accent"), (B("SEL") + " + sound", "Mute that sound"), ("Black 10", "The next kit, whole (or SEL + PRESETS). With SEL: only this sound"), (B("SEL") + " + black 9", "What they go through: the next one")), "scr2")}
 {keys([""] * 16, ["KICK", "RIM", "GHOST", "SHAKER", "HAT", "TOM", "SHAKE 2", "RIDE", "*COPY", "*KIT", "*FILL"])}
 {two(rows(("CLOUD", "Round kick, rim, shaker"), ("DRY", "Close, no room"), ("LAZY", "The latest rim of all"), ("DEEP", "Low kick, a lot of air")), rows(("DUST", "A soft snare under the rim"), ("BOSSA", "Rims in threes"), ("CLAPS", "A clap behind the rim"), ("FAT", "A thick rim, a heavy kick")), "names")}
-<p>Changing kit changes the swing too, and the rim comes a hair late, more in some than in others. Black 9 copies this bar to the other; black 11, held, plays a fill. SHAKE 2 is the shaker on its way back.</p>
-{rows(("PRESETS", "Pattern. In a song, 1–4 are its own: Main, Laid back, Offbeat, Stroll. Then Walking, Two step, Rolling, Half time"), ("ALGORITHM", "Swing"), ("SELECT", "Length of the track, 1–32: each its own"), (B("OCT −") + " " + B("OCT +"), "Bar 1 or 2"), (B("SEL", "PLAY"), f"A new pattern, made up. {B('SEL', 'ARP')} brings the old one back"))}
+<p><b>What they go through.</b> CLEAN: as recorded. KNOCK: the blow in front, and what is quiet brought up. TAPE: soft, dark, together. SAMPLER: few bits and a hot input. ROOM: a small wooden room, pressed.</p>
+<p class="small">Any kit goes through any of them, and they change while it plays. Each song brings its own. Changing kit changes the swing too, and the rim comes a hair late, more in some than in others. Black 9 copies this bar to the other; black 11, held, plays a fill. SHAKE 2 is the shaker on its way back.</p>
+{rows(("PRESETS", "Pattern. In a song, 1–4 are its own: Main, Laid back, Offbeat, Stroll. Then Walking, Two step, Rolling, Half time"), ("ALGORITHM", "Swing. With SEL: what they go through"), ("SELECT", "Length of the track, 1–32: each its own"), (B("OCT −") + " " + B("OCT +"), "Bar 1 or 2"), (B("SEL", "PLAY"), f"A new pattern, made up. {B('SEL', 'ARP')} brings the old one back"))}
 {knobs(("THIS SOUND", ["Level", "Tune", "Decay", "Filter"]), ("SEL: ALL", ["Level", "Filter", "Reverb", "BPM"]))}""")
 
 page("LOOPS", "Records to chop", f"""
-{two(img("loops"), "<p>Five loops with no drums in them, cut in sixteen: play the pieces you want and leave the rest. They go to the key of the song by themselves, whatever the scale.</p>" + rows(("White keys", "A chop each. It sounds while the key is down, and when you let go it fades as its RELEASE says"), ("White, held", "Knobs 1–4 and ALGORITHM change that chop only. With SEL too, all sixteen"), ("Black, held", "A roll or an effect, while you hold it")), "scr2")}
+{two(img("loops"), "<p>Five loops with no drums in them, cut in sixteen: play the pieces you want and leave the rest. They go to the key and the tempo of the song by themselves: faster or slower, they stay in tune.</p>" + rows(("White keys", "A chop each. It sounds while the key is down, and when you let go it fades as its RELEASE says"), ("White, held", "Knobs 1–4 and ALGORITHM change that chop only. With SEL too, all sixteen"), ("Black, held", "A roll or an effect, while you hold it")), "scr2")}
 {keys([""] * 5 + ["*"] + [""] * 10, ["ROLL 1/8", "ROLL 1/16", "ROLL 1/32", "REVERSE", "GLITCH", "HALF", "TAPE", "GATE", "RANDOM", "DUB", "*ERASE"])}
 {knobs(("KEY HELD", ["Start", "Length", "Release", "Pitch"]), ("KNOBS", ["Level", "Filter", "Chaos", "Pitch"]), ("WITH SEL", ["Drive", "Reverb", "Delay", "Chorus"]))}
-{rows(("START", "Where in its piece it begins"), ("LENGTH", "KEY: as long as you hold it. Or a fixed length, from a tick to a whole bar, however you press"), ("RELEASE", "How long it takes to fade: from nothing to six seconds"), ("PITCH", "Of one chop, or of the whole loop with no key held: an octave each way"), ("PRESETS", "The loop: PIANO, GUITAR, BOSSA, VIBES, SAX"), ("ALGORITHM", "Snap: chops wait for 1/16, 1/8 or nothing. With a key held, its mode: CHOP, LOOP, PING-PONG, REVERSE, ONE SHOT"), ("SELECT", "Length of the take: 1, 2 or 4 bars. With SEL: the chops alone, or the loop going on under them"))}
+{rows(("START", "Where in its piece it begins"), ("LENGTH", "KEY: as long as you hold it. Or a fixed length, from a tick to a whole bar, however you press"), ("RELEASE", "How long it takes to fade: from nothing to six seconds"), ("PITCH", "Of one chop, or of the whole loop with no key held: an octave each way. The tempo does not move"), ("PRESETS", "The loop: PIANO, GUITAR, BOSSA, VIBES, SAX"), ("ALGORITHM", "Snap: chops wait for 1/16, 1/8 or nothing. With a key held, its mode: CHOP, LOOP, PING-PONG, REVERSE, ONE SHOT"), ("SELECT", "Length of the take: 1, 2 or 4 bars. With SEL: the chops alone, or the loop going on under them"))}
 <p class="small">SEL tapped with a key held puts it back as it was. One chop cuts the one before. Black 11, held, erases the take as it passes. Chaos rearranges the loop, when it is under the chops.</p>""")
 
 page("PADS", "The cloud everything floats on", f"""
-{two(img("pads"), "<p>One key is a whole chord, always in the scale. PRESETS goes through 20 sounds: pads first, then keys.</p>" + rows(("White keys", "A degree of the scale each. The brightest are the root"), ("Black 1–8", "What is built on it: the colour"), ("Black 9, NOTES", "Every finger is a note, up to five at once"), ("Black 10, HOLD", "The key stays down when you let go"), ("Black 11, CLEAR", "Empties the loop. Again: it comes back")), "scr2")}
-{keys(SC, ["9TH", "7TH", "6TH", "ADD9", "TRIAD", "SUS2", "OPEN", "NOTE", "*NOTES", "*HOLD", "*CLEAR"])}
+{two(img("pads"), "<p>The keys are a piano, and each one is a whole chord on its note. PRESETS goes through 20 sounds: pads first, then keys.</p>" + rows(("All the keys", "They play, and REC keeps them. Lit: the ones in the scale"), (B("SEL") + " + black 1–8", "What is built on the note: the colour"), (B("SEL") + " + 9, NOTES", "Every finger is a note, up to five at once"), (B("SEL") + " + 10, HOLD", "The key stays down when you let go"), (B("SEL") + " + 11, CLEAR", "Empties the loop. Again: it comes back")), "scr2")}
+{keys(PIANO, PBLK)}
+<p class="small">With SEL held, the black keys: 9TH, 7TH, 6TH, ADD9, TRIAD, SUS2, OPEN, NOTE, NOTES, HOLD, CLEAR.</p>
 <h3>Make a loop</h3>
 <ol><li><b>Play it.</b> {B("REC")}, play some chords, {B("REC")}: it loops, in 1, 2, 4, 8 or 16 bars. The first key starts the loop, and the song if it is stopped.</li>
 <li><b>Or let it do it.</b> {B("SEL", "PLAY")} makes two bars up in your scale. Again: another. {B("SEL", "ARP")}: the one before.</li>
@@ -110,9 +113,9 @@ rows(("SUNSET", "Slow and golden"), ("HAZE", "Low, blurred"), ("LOW CLOUD", "Dar
 <p class="small">{B('LFO')} has wobble, tremolo, rate and sweep, in time. With {B('SEL')}: attack, release, tone and pump.</p>""")
 
 page("BASS", "Play lines and keep them", f"""
-{two(img("bass"), f"<p>Every white key is one note, always in the scale.</p><h3>Make a line</h3><ol><li>Press {B('REC')}. It waits for you.</li><li>Play. The first note starts the loop, and the song if it is stopped.</li><li>Press {B('REC')} again: it repeats, in 1, 2, 4, 8 or 16 bars.</li></ol>", "scr2")}
-{keys(SC, ["SUB", "UPRIGHT", "MOOG", "808", "*ACCENT", "*SLIDE", "*OCT −", "*OCT +", "*KEY/PADS", "*HOLD", "*CLEAR"])}
-<p>Black 1–4 choose the sound; <b>the same key again, its second one</b>. Press a key while another is down: it slides. Black 5–8 work while held. Black 9: your line stays in the key, or moves with the chords of PADS. CLEAR, again: it comes back.</p>
+{two(img("bass"), f"<p>The keys are a piano, a note each. Lit: the ones in the scale.</p><h3>Make a line</h3><ol><li>Press {B('REC')}. It waits for you.</li><li>Play. The first note starts the loop, and the song if it is stopped.</li><li>Press {B('REC')} again: it repeats, in 1, 2, 4, 8 or 16 bars.</li></ol>", "scr2")}
+{keys(PIANO, PBLK)}
+<p><b>With SEL held</b>, black 1–4 choose the sound: SUB, UPRIGHT, MOOG, 808; the same key again, its second one. Black 5–8, held: accent, slide, octave down, octave up. Black 9: your line stays in the key, or moves with the chords of PADS. 10: hold. 11: clear; again, it comes back. Press a key while another is down and it slides.</p>
 {two(rows(("SUB", "A round sine. CUTOFF gives it body"), ("SQUARE", "Black 1 again. Hollow"), ("UPRIGHT", "A double bass, recorded"), ("REESE", "Black 2 again. Saws that beat")), rows(("MOOG", "Warm, with a filter that closes"), ("DUSTY", "Black 3 again. Off a record"), ("808", "Long, with a knock"), ("ORGAN", "Black 4 again. Soft drawbars")), "names")}
 <p>{B("SEL", "PLAY")} makes up a line; {B("SEL", "ARP")} brings back the one before. {B("SEL", "EDIT")} shows it as steps: hold one and turn knobs 1–4 (note, length, accent and slide, octave).</p>
 {rows(("PRESETS", "Kicks (where a slow kick falls), Deep, Kicks+, Walk, Bounce, Offbeat, Push, One note, and My Line 1–4"), ("ALGORITHM", "Sound. With SEL: notes on 1/16, 1/8, 1/4, or LONG"), ("SELECT", "Loop twice as long, or half. With SEL: key"))}
@@ -145,10 +148,11 @@ page("Playing and recording", "Fingers, steps and takes", f"""
 {two(box("In time, but not too much", "What you play a little early goes where it belongs and does not sound twice. The lateness is in the kits and in SWING."), box("The guard", "If the processor gets too busy, PADS' extra notes get fewer for a moment, and then the heaviest effects fade out, so that the sound does not break up. GLO, twice, shows how busy it is."))}""")
 
 page("SEQ", "Four versions of everything", f"""
-{two(img("seq"), rows(("White keys", "Four an engine: version A, B, C, D. While playing, it comes in at the next bar"), ("Black 1–4", "That version of all the engines at once"), ("Black 5–8", "Copy the version in hand there"), ("Black 9", "Sequence on or off. LOOPS: with the loop under, or the chops alone"), ("Black 10", "The white keys play, or are steps"), ("Black 11", "Step and pitch back to normal")), "scr2")}
+{two(img("seq"), rows(("White keys", "Four an engine: version A, B, C, D. While playing, it comes in at the next bar"), ("Black 1–4", "That version of all the engines at once"), ("Black 5–8", "Copy the version in hand there"), ("Black 9", "Sequence on or off. LOOPS: with the loop under, or the chops alone"), ("Black 10", "The keys. PADS and BASS: a piano, or SCALE. BASS, LOOPS and DRUMS: steps"), ("Black 11", "Step and pitch back to normal")), "scr2")}
 {keys("A B C D *A *B *C *D A B C D *A *B *C *D".split(), ["ALL A", "ALL B", "ALL C", "ALL D", "COPY A", "COPY B", "COPY C", "COPY D", "*ON/OFF", "*PLAY/ST", "*RESET"], under=("LOOPS", "PADS", "BASS", "DRUMS"))}
 {knobs(("KNOBS", ["Length", "Grid", "Pitch", "BPM"]), ("WITH SEL", ["Swing", "On, off", "Scale", "Key"]))}
-{rows(("SELECT", "Which engine"), ("PRESETS", "Scale: Minor, Phrygian, Dorian, Harmonic minor, Phrygian dominant, Major, Mixolydian"), ("ALGORITHM", "Key. The white key D is always the root"))}
+{rows(("SELECT", "Which engine"), ("PRESETS", "Scale: Minor, Phrygian, Dorian, Harmonic minor, Phrygian dominant, Major, Mixolydian"), ("ALGORITHM", "Key. On a piano, its notes are the lit keys; in SCALE, white key D is always the root"))}
+<p><b>Keys in the SCALE.</b> The white ones play only its notes, with no wrong one, and the black ones do without SEL what they do with it on a piano.</p>
 <h3>What a scale does</h3>
 {two(rows(("MAJOR", "Sunny, a memory"), ("MIXOLYDIAN", "Soul, open windows"), ("DORIAN", "Jazz, cool"), ("MINOR", "The usual rain")), rows(("HARM. MINOR", "Drama, old films"), ("PHRYGIAN", "Dark, close walls"), ("PHRYG. DOM.", "The south, and the east")), "names")}""")
 
@@ -162,7 +166,7 @@ page("FX", "Sixteen effects, each on its tracks", f"""
 {box("For the end of eight bars", "Lowpass on everything held for a bar, then let go. Reverse on PADS for half a bar. Tape stop on all of it, and PLAY.")}""")
 
 page("Samples", "Smoke, steel and scratches", f"""
-{two(img("samples"), f"<p>{B('ARP')} opens them. On LIVE they are the black keys too.</p>" + rows(("Black 1–11", "Choose one and play it. Again: it stops"), (B("OCT −") + " " + B("OCT +"), "Eleven, and eleven more"), ("White keys", "Play it at the notes of the scale. D: as recorded"), (B("SEL") + " + black", "Back to how it was recorded"), (B("REC"), "Records them, with their notes, in the free loop"), (B("SEL", "ARP"), "Undoes that, and then empties the loop")), "scr2")}
+{two(img("samples"), f"<p>{B('ARP')} opens them. On LIVE they are the black keys too.</p>" + rows(("Black 1–11", "Choose one and play it. Again: it stops"), (B("OCT −") + " " + B("OCT +"), "Eleven, and eleven more"), ("White keys", "Its note, in the scale. It keeps it: from then on it sounds like that here, on LIVE and in the next takes. D: as recorded"), (B("SEL") + " + black", "Back to how it was recorded"), (B("REC"), "Records them, with their notes, in the free loop"), (B("SEL", "ARP"), "Undoes that, and then empties the loop")), "scr2")}
 {keys(SC, ["LIGHTER", "ZIPPO", "MATCH", "GRINDER", "PAPER", "INHALE", "BONG", "EXHALE", "COUGH", "CAN OPEN", "ICE"])}
 {keys([], ["SIREN", "SWORD", "BLADE", "SCRATCH", "CHIRP", "REWIND", "NEEDLE", "TAPE", "SPRAY", "WHEELS", "OLLIE"]).split("</div><div class='wk'>")[0]}</div><p class="small">The second eleven: OCT +. The black keys on LIVE follow the eleven you left here.</p>
 {knobs(("EACH ONE", ["Level", "Tune", "Length", "Filter"]), ("SEL: ALL", ["Reverb", "Delay", "Drive", "Chorus"]))}

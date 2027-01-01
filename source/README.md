@@ -1,7 +1,7 @@
 # BOOMROX
 
 A groovebox for playing boombap and lofi live on the M-VAVE FM-1. Violet, orange and cream; the lettering is Fredoka and Bangers (OFL 1.1).
-Version 0.2 has been tried in the simulator, and not yet on a real FM-1. CPU PEAK and DROPOUTS are on GLO, twice.
+Version 0.3 has been tried in the simulator, and not yet on a real FM-1. CPU PEAK and DROPOUTS are on GLO, twice.
 
 It is ROXTECH 1.6.1 with the same architecture and handling: what was SYNTH is **PADS**, LOOPS are melodic loops to chop, and every sound is new.
 
@@ -14,7 +14,8 @@ It is ROXTECH 1.6.1 with the same architecture and handling: what was SYNTH is *
 - **LOFI** (`app/lofi.h`, ENV twice): the whole mix through a machine: WOW, CRUSH, TAPE, DULL, SQUASH, PUMP (the sidechain, `glue_side()`), AGE, NOISE; five to start from. At 0 it costs nothing.
   Its curves have no corner and its compressor hears little of the bass, so that it is warm and not harsh; the mix leaves room under the last limiter.
 - **LOOPS** (`app/breaks.h`): five loops with no drums, each kept at its own rate (`BREAKS[].rate`) and with its key, so that `brk_auto()` takes it to the song's. A chop sounds while its key
-  is down, or for its LENGTH, and then fades (RELEASE). Under the chops, when asked for, the loop is mended at the tempo an eighth at a time.
+  is down, or for its LENGTH, and then fades (RELEASE). Chops and loop are read by `brk_head()`, at their own pitch and in the song's time:
+  when the two have drifted some 15 ms apart it jumps to the likest place near the right one, in a crossfade of 10 ms.
 - **The samples** (ARP): two banks of eleven (OCT - and +), real recordings, each at its own rate, read with a curve through four points. A song may bring three, in the samples' loop.
 - **Twelve songs** (`app/songs.h`, written by `sketch/gen_songs.py`), in seven scales.
 - **The look** (`app/look.h`, `app/scenes.h`): four skaters on a bench at sunset; a bomb for a sign.

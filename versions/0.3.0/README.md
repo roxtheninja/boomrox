@@ -1,0 +1,14 @@
+# BOOMROX 0.3.0
+
+- **PADS and BASS** have a piano under the fingers: every key, white or black, is its own note, and REC keeps it. The ones in the scale are lit. What the black keys did is with SEL. To have the white ones in the scale, as before: SEQ, black 10.
+- **DRUMS** go through CLEAN, KNOCK, TAPE, SAMPLER or ROOM, with any kit and while they play: SEL + black 9, or SEL + ALGORITHM. Each song brings its own. SEL + PRESETS changes the kit.
+- **ARP**: a sample keeps the note it is given, here, on LIVE and in the project.
+- **LOOPS**: the chops and the loop go at the tempo of the song, and their pitch stays.
+- Projects saved with 0.2.0 open.
+
+Tried in the simulator, which runs the same code. **Not yet on a real FM-1.**
+
+- Install it from https://roxtheninja.github.io/boomrox/install/ (Chrome or Edge, the FM-1 on USB). Back up first what another firmware has saved: BOOMROX does not read it, and may write over it.
+- The manual is beside this file.
+
+What to check on the FM-1: `source/INSTALL.md`, "First check".
