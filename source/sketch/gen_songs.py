@@ -4,7 +4,7 @@
 import re, sys, pathlib
 MIN, PHR, DOR, HAR, PHD, MAJ, MIX = range(7)
 P = ["CLOUD", "CLOUD+STRUM", "CLOUD+EP", "FULL CLOUD", "WAVY PAD", "WAVY+VIBES", "WARM TAPE", "TAPE+PIANO", "TAPE+STRUM", "CHOIR", "CHOIR+EP", "SUNSET", "HAZE", "LOW CLOUD", "BREATH", "WURLITZER", "DUSTY EP", "FELT PIANO", "VIBES", "STRUM"]
-L = ["PIANO", "GUITAR", "BOSSA", "VIBES", "SAX"]
+L = ["PIANO", "GUITAR", "KEYS", "VIBES", "SAX", "FELT", "FLUTE", "SOUL"]
 D = "0123456789abcde"
 def line(n, ev, neg=False):                              # ev: (at, length, degree, mark)
     o = ["."]*n; mark = {}
@@ -57,7 +57,7 @@ def more(k, **a): d = list(k); [d.__setitem__(int(i[1:]), v) for i, v in a.items
 for k in J: DR[k["name"]] = k["pat"]; DR[k["name"]+"+"] = more(k["pat"], t4="..............x.", t5="............................x.x."); DR[k["name"]+"*"] = more(k["pat"], t7="x...x.x.x...x.x.")
 #  name            bpm key sc   loop         keys           bass      cut res env dec   loop keys bass drums  lay: vinyl tape rain street
 S = [
- ("SPRAY CAN", 80, 7, PHR, "BOSSA", "WAVY+VIBES", "UPRIGHT", (45, 20, 40, 60), (56, 100, 60, 60), (45, 25, 0, 0), "0+ 1+ 0+ 6+", ("HOLD", "HOLD"), "5+ 1+ 0+ 0+", ("HOLD", "HOLD"), ("SOFT", "SOFTB"), "CLAPS", "CLAPS+", "CLAPS*"),
+ ("SPRAY CAN", 80, 7, PHR, "KEYS", "WAVY+VIBES", "UPRIGHT", (45, 20, 40, 60), (56, 100, 60, 60), (45, 25, 0, 0), "0+ 1+ 0+ 6+", ("HOLD", "HOLD"), "5+ 1+ 0+ 0+", ("HOLD", "HOLD"), ("SOFT", "SOFTB"), "CLAPS", "CLAPS+", "CLAPS*"),
  ("BENCH TALK",     78, 0, MIN, "GUITAR",   "CLOUD+STRUM", "SUB",     (45, 20, 40, 60), (56, 100, 60, 60), (45, 35, 0, 0), "5+ 4+ 0: 0:", ("HOLD", "HOLD"), "3: 4+ 5+ 0:", ("HOLD", "HOLD"), ("SOFT", "SOFTB"), "FAT", "FAT", "FAT+"),
  ("RAINY STAIRS",   74, 5, DOR, "VIBES",     "TAPE+PIANO",  "SUB",     (45, 20, 40, 60), (56, 100, 60, 60), (45, 30, 35, 0), "0: 3: 0: 6+", ("HOLD", "HOLD"), "2+ 1+ 0: 0:", ("HOLD", "HOLD"), ("SOFT", "ONE"), "DEEP@FAT", "DEEP", "DEEP+"),
  ("GOLDEN HOUR",    82, 10, MAJ, "PIANO",      "FULL CLOUD",  "UPRIGHT", (40, 15, 40, 60), (56, 100, 60, 60), (45, 30, 0, 0), "3: 2+ 1: 0:", ("HOLD", "HOLD"), "1: 2+ 3: 3:", ("HOLD", "HOLD"), ("SOFT", "SOFTB"), "CLOUD", "CLOUD", "CLOUD"),

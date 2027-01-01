@@ -46,9 +46,12 @@ FM-1 keeps them at; the loops, moved by whole semitones too.
 | spray, spray | Aerosol Can Shake Open Spray.wav | CapsLok | https://freesound.org/s/181266/ |
 | loops: piano | Short melancholic  theme on piano | EKVelika | https://freesound.org/s/168864/ |
 | loops: guitar | LoFi Acoustic Guitar Loop 97bpm.mp3 | Dpath | https://freesound.org/s/704681/ |
-| loops: bossa | Rozenbaum Chords Bossa.wav | FullMetalJedi | https://freesound.org/s/400698/ |
 | loops: vibes | vibes | blikmusic | https://freesound.org/s/353129/ |
 | loops: sax | Sax Phrase | IENBA | https://freesound.org/s/709368/ |
+| loops: keys | rhodes progression.wav | scruzmusic | https://freesound.org/s/502937/ |
+| loops: felt | 87_dmin_feltpiano.wav | rentless | https://freesound.org/s/629526/ |
+| loops: flute | Small phrase | AlbertoZ | https://freesound.org/s/622429/ |
+| loops: soul | Free Neo Soul Guitar Sample-86bpm | Billyguiro | https://freesound.org/s/717363/ |
 
 ## Ideas
 

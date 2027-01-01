@@ -29,13 +29,17 @@ def encode(x, idx=0):                          # idx: the step it starts from (a
     return out
 
 # loops: name, file, length in sixteenths, its key (the minor one of its notes: 0 C .. 11 B)
-BREAKS = [("PIANO", "loops/piano_83.wav", 32, 6), ("GUITAR", "loops/guitar_87.wav", 32, 8), ("BOSSA", "loops/bossa_87.wav", 32, 9), ("VIBES", "loops/vibes_82.wav", 32, 7), ("SAX", "loops/sax_80.wav", 32, 8)]
+BREAKS = [("PIANO", "loops/piano_83.wav", 32, 6), ("GUITAR", "loops/guitar_87.wav", 32, 8), ("KEYS", "loops/keys_85.wav", 32, 9), ("VIBES", "loops/vibes_82.wav", 32, 7),
+          ("SAX", "loops/sax_80.wav", 32, 8), ("FELT", "loops/felt_87.wav", 32, 7), ("FLUTE", "loops/flute_89.wav", 32, 9), ("SOUL", "loops/soul_86.wav", 32, 2)]
 # where each loop's chops begin, its samples (sketch/gen_cuts.py): on its notes, all different. Fewer than sixteen: the rest are the first ones, an octave down
 CUTS = {"PIANO": [0, 4234, 8156, 11989, 16166, 20300, 23807, 27602, 31680, 35592, 39401, 43831, 47744, 51587, 55653, 59734],
         "GUITAR": [1, 3678, 7493, 9771, 12638, 14908, 17758, 30692, 34158, 37837, 41590, 45532, 49720, 56314],
-        "BOSSA": [1043, 4670, 10237, 12104, 17172, 18919, 22648, 26393, 30372, 34080, 36414, 40422, 44102, 47705, 53222, 57117],
+        "KEYS": [0, 2991, 6644, 9248, 12314, 17997, 21693, 24826, 27899, 30582, 34139, 37223, 39994, 43478, 46588, 48747],
         "VIBES": [0, 8199, 17112, 28003, 40041, 44286, 48298, 52260, 56332],
-        "SAX": [438, 3467, 6660, 9243, 33116, 35590, 51361, 53853, 56266]}
+        "SAX": [438, 3467, 6660, 9243, 33116, 35590, 51361, 53853, 56266],
+        "FELT": [0, 1584, 4533, 9500, 13036, 15515, 18463, 20162, 21851, 23611, 25085, 30171, 32250, 34534, 38015, 39452],
+        "FLUTE": [567, 6295, 8139, 9859, 11796, 13731, 15977, 17855, 20106, 25166, 32464, 35475, 38007],
+        "SOUL": [0, 6285, 9276, 18434, 23521, 25970, 33931, 35728, 40036, 45676, 47969]}
 # one-shots on the black keys, left to right, two banks of eleven: each at the rate of its file (sketch/gen_real.py)
 SHOTS = ["LIGHTER", "ZIPPO", "MATCH", "GRINDER", "PAPER", "INHALE", "BONG", "EXHALE", "COUGH", "CAN OPEN", "ICE",
          "SIREN", "SWORD", "BLADE", "SCRATCH", "CHIRP", "REWIND", "NEEDLE", "TAPE", "SPRAY", "WHEELS", "OLLIE"]

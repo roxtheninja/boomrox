@@ -13,7 +13,7 @@ It is ROXTECH 1.6.1 with the same architecture and handling: what was SYNTH is *
 - **LAYERS**: VINYL, TAPE, RAIN and STREET.
 - **LOFI** (`app/lofi.h`, ENV twice): the whole mix through a machine: WOW, CRUSH, TAPE, DULL, SQUASH, PUMP (the sidechain, `glue_side()`), AGE, NOISE; five to start from. At 0 it costs nothing.
   Its curves have no corner and its compressor hears little of the bass, so that it is warm and not harsh; the mix leaves room under the last limiter.
-- **LOOPS** (`app/breaks.h`): five loops with no drums, each kept at its own rate (`BREAKS[].rate`) and with its key, so that `brk_auto()` takes it to the song's. A chop sounds while its key
+- **LOOPS** (`app/breaks.h`): eight loops with no drums, each kept at its own rate (`BREAKS[].rate`) and with its key, so that `brk_auto()` takes it to the song's. The chops begin on its notes (`CUTS` in `app/tools/samples.py`, from `sketch/gen_cuts.py`). A chop sounds while its key
   is down, or for its LENGTH, and then fades (RELEASE). Chops and loop are read by `brk_head()`, at their own pitch and in the song's time:
   when the two have drifted some 15 ms apart it jumps to the likest place near the right one, in a crossfade of 10 ms.
 - **The samples** (ARP): two banks of eleven (OCT - and +), real recordings, each at its own rate, read with a curve through four points. A song may bring three, in the samples' loop.
@@ -28,7 +28,7 @@ Everything else: LIVE, build-ups, the looper, SEQ's four versions, sixteen effec
 
 - **Sound first**: the sound is worked out in the interrupt and the picture in what is left. A strip of the screen is drawn only when something on it has changed. A guard measures every
   audio block: when one takes nearly all its time, or 85 % on average, the notes on top get fewer, then the dearest effects fade out. GLO, last page: CPU, DROPOUTS, GUARD, HITS.
-- The program area goes up to 0xC8000 (`app_end`): 798,652 B. Nothing of ours is between there and the saves, at 0xDC000.
+- The program area goes up to 0xDC000 (`app_end`): 880,572 B. The saves begin there.
 - What the FM-1's build refuses and the simulator does not: a constant that reads as a register's address (0x10000..), `memmove`, `strcmp` and anything else outside
   memcpy / memset / memcmp, and 64-bit division or float conversion.
 

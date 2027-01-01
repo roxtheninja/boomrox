@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""ARP's two banks and the five loops of LOOPS, cut from real recordings published on Freesound as CC0 1.0 (samples/CREDITS.md: who, and the number of each).
+"""ARP's two banks and the loops of LOOPS, cut from real recordings published on Freesound as CC0 1.0 (samples/CREDITS.md: who, and the number of each).
 Cut, faded and levelled, nothing more: no crushing, no saturation. usage: gen_real.py RECORDINGS SAMPLES: RECORDINGS holds NUMBER.wav, mono, 44100 Hz (needs numpy, scipy)"""
 import sys, pathlib
 import numpy as np
@@ -48,18 +48,20 @@ S = {
  "spray":   (lambda: join((0, cut(181266, 1.45, 1.95, .7)), (.03, cut(181266, 4.92, 5.38, fi=.01, fo=.06))), 22050, 120, 2)}
 # the loops: two bars each, retuned by whole semitones as a record is sped up or slowed down, so that the key is a key.
 # name: recording, from, to, semitones | name: recording, semitones, tempo, chops (step, from, steps)
-LOOPS = {"piano": (168864, .46, 7.34, 3), "guitar": (704681, .025, 4.935, -2), "bossa": (400698, 2.73, 8.27, 0), "vibes": (353129, .0, 5.52, -1),
-         "sax": (709368, -1, 80, ((0, 4.02, 10), (16, 5.77, 7), (24, 4.02, 4)))}
-LR = 11025
+LOOPS = {"piano": (168864, .46, 7.34, 3), "guitar": (704681, .025, 4.935, -2), "vibes": (353129, .0, 5.52, -1),
+         "sax": (709368, -1, 80, ((0, 4.02, 10), (16, 5.77, 7), (24, 4.02, 4))),
+         "keys": (502937, 0, 32*15/85, 0), "felt": (629526, 0, 32*15/87, 0), "flute": (622429, .0, 5.40, 0), "soul": (717363, 96*15/86, 128*15/86, 0)}
+RATE = {"keys": 8820, "felt": 7350, "flute": 8820, "soul": 8820}               # darker ones need less (the others: 11025)
 def loop(k):
-    v = LOOPS[k]
+    v = LOOPS[k]; LR = RATE.get(k, 11025)
     if len(v) == 4 and not isinstance(v[3], tuple):
         n, a, b, st = v; q = 2**(st/12); x = rec(n)[int(a*SR):int(b*SR)+4000]; N = round((b-a)/q*LR); t = np.arange(round((b-a)/q*SR))*q; y = np.interp(t, np.arange(len(x)), x)
     else:
         n, st, bpm, ch = v; q = 2**(st/12); s16 = 15/bpm; N = round(32*s16*LR); y = np.zeros(round(32*s16*SR)); x = rec(n)
         for s, a, l in ch:
             d = int(l*s16*SR); c = np.interp(np.arange(d)*q, np.arange(int(d*q)+4), x[int(a*SR):int(a*SR)+int(d*q)+4]); c[-2200:] *= np.cos(np.linspace(0, np.pi/2, 2200))**2; c[:90] *= np.linspace(0, 1, 90); i = int(s*s16*SR); y[i:i+len(c)] += c[:len(y)-i]
-    y = norm(flt(np.concatenate([y, y, y]), 90, "high")); y = hold(y, 3); y = resample_poly(y, 1, 4); m = len(y)//3; y = norm(y[m:m+N]); y = np.pad(y, (0, N-len(y)))
+    y = norm(flt(np.concatenate([y, y, y]), 90, "high")); y = hold(y, 3); y = resample_poly(y, 1, SR//LR); m = len(y)//3; y = norm(y[m:m+N]); y = np.pad(y, (0, N-len(y)))
+    if k in RATE: n = LR//100; y[:n//4] *= np.linspace(0, 1, n//4); y[-n:] *= np.linspace(1, 0, n)      # where it goes round: no step
     return y, 32*15/(N/LR)
 if __name__ == "__main__":
     tot = 0
@@ -68,4 +70,4 @@ if __name__ == "__main__":
         wavfile.write(OUT/"fx"/f"{k}.wav", q, np.round(y*.9*32767).astype(np.int16)); print(f"{k:8} {len(y)/q:.2f} s {len(y)//2} B rms {np.sqrt((y**2).mean()):.2f}")
     print("total", tot)
     for k in LOOPS:
-        y, bpm = loop(k); wavfile.write(OUT/"loops"/f"{k}_{round(bpm)}.wav", LR, np.round(y*.9*32767).astype(np.int16)); print(f"{k:8} {bpm:.2f} bpm {len(y)} samples, {len(y)//2} B, rms {np.sqrt((y**2).mean()):.2f}")
+        y, bpm = loop(k); wavfile.write(OUT/"loops"/f"{k}_{round(bpm)}.wav", RATE.get(k, 11025), np.round(y*.9*32767).astype(np.int16)); print(f"{k:8} {bpm:.2f} bpm {len(y)} samples, {len(y)//2} B, rms {np.sqrt((y**2).mean()):.2f}")
