@@ -57,10 +57,10 @@ def more(k, **a): d = list(k); [d.__setitem__(int(i[1:]), v) for i, v in a.items
 for k in J: DR[k["name"]] = k["pat"]; DR[k["name"]+"+"] = more(k["pat"], t4="..............x.", t5="............................x.x."); DR[k["name"]+"*"] = more(k["pat"], t7="x...x.x.x...x.x.")
 #  name            bpm key sc   loop         keys           bass      cut res env dec   loop keys bass drums  lay: vinyl tape rain street
 S = [
- ("GOLDEN HOUR",    82, 10, MAJ, "PIANO",      "FULL CLOUD",  "UPRIGHT", (40, 15, 40, 60), (56, 100, 60, 60), (45, 30, 0, 0), "3: 2+ 1: 0:", ("HOLD", "HOLD"), "1: 2+ 3: 3:", ("HOLD", "HOLD"), ("SOFT", "SOFTB"), "CLOUD", "CLOUD", "CLOUD"),
+ ("SPRAY CAN", 80, 7, PHR, "BOSSA", "WAVY+VIBES", "UPRIGHT", (45, 20, 40, 60), (56, 100, 60, 60), (45, 25, 0, 0), "0+ 1+ 0+ 6+", ("HOLD", "HOLD"), "5+ 1+ 0+ 0+", ("HOLD", "HOLD"), ("SOFT", "SOFTB"), "CLAPS", "CLAPS+", "CLAPS*"),
  ("BENCH TALK",     78, 0, MIN, "GUITAR",   "CLOUD+STRUM", "SUB",     (45, 20, 40, 60), (56, 100, 60, 60), (45, 35, 0, 0), "5+ 4+ 0: 0:", ("HOLD", "HOLD"), "3: 4+ 5+ 0:", ("HOLD", "HOLD"), ("SOFT", "SOFTB"), "FAT", "FAT", "FAT+"),
  ("RAINY STAIRS",   74, 5, DOR, "VIBES",     "TAPE+PIANO",  "SUB",     (45, 20, 40, 60), (56, 100, 60, 60), (45, 30, 35, 0), "0: 3: 0: 6+", ("HOLD", "HOLD"), "2+ 1+ 0: 0:", ("HOLD", "HOLD"), ("SOFT", "ONE"), "DEEP@FAT", "DEEP", "DEEP+"),
- ("SPRAY CAN", 80, 7, PHR, "BOSSA", "WAVY+VIBES", "UPRIGHT", (45, 20, 40, 60), (56, 100, 60, 60), (45, 25, 0, 0), "0+ 1+ 0+ 6+", ("HOLD", "HOLD"), "5+ 1+ 0+ 0+", ("HOLD", "HOLD"), ("SOFT", "SOFTB"), "CLAPS", "CLAPS+", "CLAPS*"),
+ ("GOLDEN HOUR",    82, 10, MAJ, "PIANO",      "FULL CLOUD",  "UPRIGHT", (40, 15, 40, 60), (56, 100, 60, 60), (45, 30, 0, 0), "3: 2+ 1: 0:", ("HOLD", "HOLD"), "1: 2+ 3: 3:", ("HOLD", "HOLD"), ("SOFT", "SOFTB"), "CLOUD", "CLOUD", "CLOUD"),
  ("SECOND SIDE", 84, 2, MIX, "SAX", "CLOUD+EP", "UPRIGHT", (42, 20, 45, 60), (56, 100, 60, 60), (50, 35, 0, 0), "0: 6+ 3: 0*", ("PUSH", "HOLD"), "3: 4+ 6+ 0:", ("HOLD", "HOLD"), ("SOFTB", "SOFT"), "BOSSA", "BOSSA+", "BOSSA*"),
  ("CURB WAX", 86, 5, MIN, "GUITAR", "TAPE+STRUM", "MOOG", (45, 20, 40, 50), (56, 100, 60, 60), (50, 25, 0, 0), "0: 3: 5+ 4+", ("HOLD", "HOLD"), "5+ 6* 0: 0:", ("HOLD", "HOLD"), ("SOFT", "SOFTB"), "FAT", "FAT+", "FAT*"),
  ("SUNDAY TAPE", 76, 5, MAJ, "PIANO", "FULL CLOUD", "UPRIGHT", (44, 20, 45, 60), (56, 100, 60, 60), (45, 50, 0, 0), "1: 4* 0: 5+", ("HOLD", "SING"), "3+ 4* 5+ 0:", ("HOLD", "HOLD"), ("SOFT", "ONE"), "LAZY", "LAZY+", "LAZY*"),

@@ -1,6 +1,6 @@
 # LOFI: ENV twice; the whole mix through an old machine. Eight knobs, five machines on the white keys, saved with the project
 wait 8300
-expect song_1 1
+expect song_4 1
 expect lo_0 28
 tap PLAY
 wait 500

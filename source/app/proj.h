@@ -23,8 +23,9 @@ _Static_assert(NSONG >= NPROJ, "a song for each empty place");
 
 typedef struct { uint32_t magic; uint8_t cur, m[NMS], song, seen, name0; } glob_t;      /* until 1.9.0 without the last two: the song an unsaved project began with; the version that wrote this */
 _Static_assert(__builtin_offsetof(glob_t, song) == 13 && sizeof(glob_t) == 16, "where 1.9.0 had its padding");
-#define SEEN 100u                            /* new songs in this version: the first start opens one */
-static uint8_t glob_song = NSONGX, glob_seen, pj_name[NPROJ];      /* pj_name: 1 + the song each began as; project 1's is kept with the globals */
+#define SEEN 101u                            /* another first song in this version: the first start opens it */
+#define SEEN_ID 100u                         /* the names are kept since this one */
+static uint8_t glob_seen, pj_name[NPROJ];      /* pj_name: 1 + the song each began as; project 1's is kept with the globals */
 static uint8_t pj_fill;                      /* the songs being put in the six places: 1 + the next */
 #define GLOB_MAGIC 0x31474D42u           /* "BMG1" */
 static SMALL void globals_load(void)
@@ -32,14 +33,14 @@ static SMALL void globals_load(void)
     glob_t g;
     if (plat_store_load(OBJ_GLOBAL, &g, sizeof g) != (int)sizeof g || g.magic != GLOB_MAGIC) return;
     pj_cur = g.cur < NPROJ ? g.cur : 0;
-    if (g.seen >= SEEN && g.name0 <= NSONG) pj_name[0] = g.name0;
-    glob_seen = g.seen; glob_song = g.seen >= SEEN && g.song < NSONGX ? g.song : NSONGX;
+    if (g.seen >= SEEN_ID && g.name0 <= NSONG) pj_name[0] = g.name0 ? (uint8_t)(1u + song_id(g.name0 - 1u)) : 0;
+    glob_seen = g.seen; (void)g.song;      /* (until 0.3.1 an unsaved project came back as the song it was; now, always the first) */
     for (int i = 0; i < NMS; i++) if (g.m[i] <= MSX[i]) mset[i] = g.m[i];
 }
 static SMALL void globals_save(void)
 {
     static glob_t g;
-    g.magic = GLOB_MAGIC; g.cur = pj_cur; g.song = song_of; g.seen = SEEN; g.name0 = pj_name[0];
+    g.magic = GLOB_MAGIC; g.cur = pj_cur; g.song = (uint8_t)song_id(song_of); g.seen = SEEN; g.name0 = pj_name[0] ? (uint8_t)(1u + song_id(pj_name[0] - 1u)) : 0;
     for (int i = 0; i < NMS; i++) g.m[i] = mset[i];
     glob_new = 0;
     (void)plat_store_save(OBJ_GLOBAL, &g, sizeof g);
@@ -92,7 +93,7 @@ static int pj_find(int p, pjh_t *h)          /* the newest good copy, or -1 */
 }
 static void pj_look(void)                    /* what is in each */
 {
-    for (int p = 1; p < NPROJ; p++) { pjh_t h; const int c = pj_find(p, &h); pj_bpm[p] = c < 0 ? 0 : h.bpm ? h.bpm : 1; pj_name[p] = c < 0 || h.song > NSONG ? 0 : (uint8_t)h.song; }
+    for (int p = 1; p < NPROJ; p++) { pjh_t h; const int c = pj_find(p, &h); pj_bpm[p] = c < 0 ? 0 : h.bpm ? h.bpm : 1; pj_name[p] = c < 0 || h.song > NSONG || !h.song ? 0 : (uint8_t)(1u + song_id(h.song - 1u)); }
     struct { uint32_t magic; scene4_t s; } h;
     pj_bpm[0] = plat_store_size(OBJ_SETTINGS) > 0 && plat_store_head(OBJ_SETTINGS, &h, sizeof h) == (int)sizeof h ? (h.s.bpm ? h.s.bpm : 1) : 0;
 }
@@ -118,7 +119,7 @@ static SMALL void proj_save(int p)
         const int c = pj_find(p, &h), to = c == 0 ? 1 : 0;
         const uint32_t b = pj_at(p, to), seq = c < 0 ? 1u : h.seq + 1u;
         memset(&h, 0, sizeof h);
-        h.magic = PJ_MAGIC; h.seq = seq; h.ns = (uint16_t)sizeof sv; h.nd = (uint16_t)sizeof dsv; h.bpm = scene[0].bpm; h.song = song_of < NSONG ? (uint16_t)(song_of + 1u) : 0u;
+        h.magic = PJ_MAGIC; h.seq = seq; h.ns = (uint16_t)sizeof sv; h.nd = (uint16_t)sizeof dsv; h.bpm = scene[0].bpm; h.song = song_of < NSONG ? (uint16_t)(song_id(song_of) + 1u) : 0u;
         h.crc = crc_add(crc_add(0xFFFFFFFFu, (const uint8_t *)&sv, sizeof sv), (const uint8_t *)&dsv, sizeof dsv);
         h.hcrc = crc_add(0xFFFFFFFFu, (const uint8_t *)&h, sizeof h - 4u);
         bad = plat_data_erase(b) || plat_data_erase(b + 0x1000u) || pj_put(b, sizeof h, (const uint8_t *)&sv, sizeof sv)
@@ -196,7 +197,7 @@ static SMALL void proj_boot(void)
     if (glob_seen < SEEN && f >= 0) {
         pj_cur = (uint8_t)f; song_put(0); pj_new = 1; glob_new = 1;
     } else if (pj_bpm[pj_cur]) { proj_read(pj_cur); song_of = pj_name[pj_cur] ? (uint8_t)(pj_name[pj_cur] - 1u) : NSONGX; if (glob_seen < SEEN) glob_new = 1; }
-    else { const uint32_t k = glob_song < NSONGX ? glob_song : pj_cur; song_put(k); pj_new = (uint8_t)(k + 1u); }
+    else { song_put(0); pj_new = 1; }        /* nothing kept: always the first song */
     proj_mark();
 }
 

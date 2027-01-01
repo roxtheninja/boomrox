@@ -29,7 +29,7 @@ expect pj_name3 3
 expect pj_name6 6
 expect proj 1
 expect song 0
-expect bpm 82
+expect bpm 80
 shot six-after
 release SAVE
 wait 900
@@ -41,7 +41,7 @@ key w3 up
 release SAVE
 wait 300
 expect proj 4
-expect bpm 80
+expect bpm 82
 expect song 3
 expect brk_whole 1
 tap PLAY
@@ -53,7 +53,7 @@ reboot
 wait 2500
 expect proj 4
 expect song 3
-expect bpm 80
+expect bpm 82
 press SAVE
 wait 100
 expect pj_name1 1

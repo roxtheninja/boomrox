@@ -966,7 +966,7 @@ BLACK_K.forEach((n, i) => {
 });
 const W = (n) => keys[WHITE_K[n - 1]], isDown = (c) => c.bit !== undefined ? !!(btnMask & 1 << c.bit) : !!(keyMask & 1 << keys.indexOf(c));
 const STEPS = [
-  { h: "Start the song", t: "Press PLAY. Golden Hour is ready, and eleven more wait in SEL + SAVE.", on: [buttons.PLAY] },
+  { h: "Start the song", t: "Press PLAY. Spray Can is ready, and eleven more wait in SEL + SAVE.", on: [buttons.PLAY] },
   { h: "Close the filter", t: "Drag KNOB 1 down, then bring it back to the middle.", on: [knobs.KNOB1] },
   { h: "Play with the layers", t: "White keys 13 to 16 mute the vinyl, the tape, the rain and the street.", on: [W(13), W(14), W(15), W(16)] },
   { h: "Build it up", t: (matchMedia("(pointer: fine)").matches ? "Right-click SEL to hold it, then press white key 15." : "Hold SEL with one finger and press white key 15 with another.") + " Everything drops back in at the end.", on: [buttons.SEL, W(15)], all: true },

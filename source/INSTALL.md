@@ -9,11 +9,11 @@ You need the FM-1, a USB data cable, and Chrome or Edge on a computer. What the 
 3. Think about ticking "Also install m-bootloader": it gives a recovery menu (hold PLAY while switching on) even if a firmware does not start. It replaces M-VAVE's bootloader.
 4. The windows of the street light up as it is written, and a skater goes along the rail. Do not unplug it until it says DONE. If it stops halfway, plug it in again and press Install: it carries on.
 
-Without the page: `python3 base/tools/fm1_install.py boomrox-0.3.1.fwsc`, from fm1-base.
+Without the page: `python3 base/tools/fm1_install.py boomrox-0.3.2.fwsc`, from fm1-base.
 
 ## First check
 
-1. Play Golden Hour for a minute; change version on SEQ (black keys 1-4). Then SEL + SAVE, with the music stopped, for the other songs.
+1. Play Spray Can for a minute; change version on SEQ (black keys 1-4). Then SEL + SAVE, with the music stopped, for the other songs.
 2. ENV twice, LOFI: white keys 1 to 5, then all its knobs to the top, with SEL too. It must get dirty, and not break up.
 3. With that on, FX: REVERB, DELAY and PUMP on every track, and a build-up on LIVE (SEL + white key 15).
 4. GLO twice. DROPOUTS must stay at 0, and CPU PEAK well under 100. Write them down, with GUARD.

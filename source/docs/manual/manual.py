@@ -57,7 +57,7 @@ rows((B("ARP"), "The samples"), (B("SAVE"), "Projects"), (B("GLO"), "The legend:
 <p class="small">The screen always gives way to the sound: when the processor is busy, the pictures slow down first.</p>""")
 
 page("Your first beat", "Five minutes, seven steps", f"""
-<ol><li><b>Start.</b> Switch on. You are on LIVE. Press {B("PLAY")}: a song is ready, Golden Hour. For another, stop and press {B("SEL", "SAVE")}.</li>
+<ol><li><b>Start.</b> Switch on. You are on LIVE. Press {B("PLAY")}: a song is ready, Spray Can. For another, stop and press {B("SEL", "SAVE")}.</li>
 <li><b>Drums.</b> Press {B("HOME")}. Black key 10 changes the whole kit, and {B("SEL")} + black 9 what it goes through. Turn PRESETS for a pattern, or change this one: black key 1 is the kick, and the white keys are its 16 steps.</li>
 <li><b>Loops.</b> {B("HOME")} again. PRESETS changes the loop. The white keys play pieces of it, for as long as you hold them; what they do after is RELEASE.</li>
 <li><b>Pads.</b> {B("HOME")}. PRESETS changes the sound. {B("REC")}, play a few chords, one key each, {B("REC")} again: they loop. Or {B("SEL", "PLAY")}, and it makes something up.</li>
@@ -195,7 +195,7 @@ PR = re.findall(r'^    \{"([A-Z +]+)", +[0-9.]+f,', (ROOT / "app/synth.h").read_
 NT = "D D# E F F# G G# A A# B C C#".split(); SCN = ["minor", "phrygian", "dorian", "harm. minor", "phryg. dom.", "major", "mixolydian"]
 assert len(SG) == 12 and len(KT) == 12 and len(PR) == 20, (len(SG), len(KT), len(PR))
 page("Twelve songs", "To start from, or to take apart", f"""
-<p>The first time you switch on after installing, Golden Hour is open. Change a song, save it, and it is yours. An empty place holds a song.</p>
+<p>The first time you switch on after installing, Spray Can is open, and it is every time until you save something. Change a song, save it, and it is yours. An empty place holds a song.</p>
 {rows(("Hold " + B("SAVE") + " + white 1–6", "Opens that place: your project, or its song if it is empty"), ("Hold " + B("SAVE") + " + PRESETS", "Goes through the twelve songs, and an empty one"), ("Hold " + B("SAVE") + ", " + B("REC") + " twice", "The first six songs in the six places. It erases what they had"), (B("SEL", "SAVE"), "The next song"))}
 <table class="songs"><tr><th></th><th>SONG</th><th>BPM</th><th>KEY</th><th>PADS</th><th>KIT</th><th>BASS</th></tr>""" + "".join(f"<tr><td>{i + 1}</td><td><b>{n.title()}</b></td><td>{b}</td><td>{NT[int(r)]} {SCN[int(s)]}</td><td>{PR[int(p)].title().replace('Ep', 'EP')}</td><td>{KN[KT[i]].title()}</td><td>{bs.title()}</td></tr>" for i, (n, b, r, s, l, p, bs) in enumerate(SG)) + f"""</table>
 <h3>Four versions of each</h3><p>A the beat. B the same with a busier bass and a little more on top. C other chords. D the break: hardly any drums, and a melody. On SEQ, black keys 1–4 change all the engines at the next bar.</p>
@@ -214,7 +214,7 @@ page("Installing", "And what to check afterwards", f"""
 <p>You need the FM-1, a USB data cable, and Chrome or Edge on a computer. What the FM-1 holds now may be lost: back up first if your firmware can.</p>
 <ol><li>Leave the FM-1 switched on, music stopped, and connect it straight to the computer.</li><li>Open the install page, or the installer of your firmware hub with the .fwsc file, press Install and allow MIDI.</li><li>The windows of the street light up as it is written, and a skater goes along the rail. Do not unplug it or switch it off until it says DONE. If the cable drops, the screen says USB LOST: plug it in again and it carries on.</li></ol>
 <h3>First check, five minutes</h3>
-<ul><li>Play Golden Hour for a minute, and change version on SEQ (black 1–4).</li><li>ENV twice: white keys 1 to 5, then all the knobs of LOFI to the top, with SEL too. It must get dirty, and not break up.</li><li>With that on, Reverb, Delay and Pump on every track, and a build-up.</li><li>GLO twice: DROPOUTS must stay at 0, and CPU PEAK well under 100. Write them down, with GUARD.</li><li>Save, switch off and on, and see that your project comes back.</li></ul>
+<ul><li>Play Spray Can for a minute, and change version on SEQ (black 1–4).</li><li>ENV twice: white keys 1 to 5, then all the knobs of LOFI to the top, with SEL too. It must get dirty, and not break up.</li><li>With that on, Reverb, Delay and Pump on every track, and a build-up.</li><li>GLO twice: DROPOUTS must stay at 0, and CPU PEAK well under 100. Write them down, with GUARD.</li><li>Save, switch off and on, and see that your project comes back.</li></ul>
 <h3>A safety net</h3><p>The installer offers m-bootloader. With it, holding PLAY while switching on opens a recovery menu, even if a firmware will not start. It is worth having. It replaces M-VAVE's bootloader. <b>Back to the stock firmware</b>, on the same page, puts M-VAVE's own firmware back.</p>
 <h3>If something is wrong</h3>
 {rows(("The FM-1 is not found", "Close other tabs and apps that use MIDI, and try another cable"), ("It stopped halfway", "Unplug, plug in again and press Install: it carries on"), ("The sound breaks up", "GLO twice: write down CPU PEAK, DROPOUTS and GUARD"), ("It crashed", "Do not switch it off: “Report a problem” on the page reads the crash record"))}
