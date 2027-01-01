@@ -92,7 +92,7 @@ static struct {
     uint8_t page, home, fx_to, eq_to, mod_to, seq_to, smp, lay, lofi, alt, help, leg, save, pj, hold;      /* mod_to: the engine LFO shows; lay: the layer ENV does, or lofi, the whole mix's machine; alt: SEL tapped, the second set of knobs stays */
     uint32_t keys, btn, msg_until, last_draw;
     uint32_t fx_lat[NT], fx_t[NFK];          /* fx_lat: what is on for each channel, as it is saved (fx_send) */
-    uint16_t fx_on, fx_held, fx_ed;          /* a bit an effect: on; its key down; its tracks changed meanwhile */
+    uint16_t fx_on, fx_held, fx_ed, fx_my;   /* (my: tracks given by hand, with the black keys, since the page opened) */ /* a bit an effect: on; its key down; its tracks changed meanwhile */
     uint8_t fx_rt[NFK], fx_sel;              /* the channels each goes to; the last one touched */
     uint32_t cpu_peak, cpu_next, peak_at;
     char msg[32];
@@ -571,17 +571,14 @@ static SMALL void fx_keys(uint32_t keys)
         const uint16_t b = (uint16_t)(1u << k);
         if (down >> WK[k] & 1u) {
             ui.fx_sel = (uint8_t)k; ui.fx_t[k] = plat_ms(); ui.fx_held |= b; ui.fx_ed &= (uint16_t)~b;
-            if (mine && !(ui.fx_on & b)) ui.fx_rt[k] = mine;
-            else if (mine && !(ui.fx_rt[k] & mine)) { ui.fx_rt[k] |= mine; ui.fx_ed |= b; }
+            if (mine && !(ui.fx_on & b)) { if (!(ui.fx_my & b)) ui.fx_rt[k] = mine; }      /* (the tracks given by hand stay its own) */
+            else if (mine && !(ui.fx_rt[k] & mine) && !(ui.fx_my & b)) { ui.fx_rt[k] |= mine; ui.fx_ed |= b; }
             if (!ui.fx_rt[k]) app_say("CHOOSE TRACKS: BLACK", "");
         }
         if ((ui.fx_held & b) && !(keys >> WK[k] & 1u)) {
             ui.fx_held &= (uint16_t)~b;
             if (ui.fx_ed & b) ui.fx_on |= b;                          /* its tracks were chosen: it stays */
-            else if (plat_ms() - ui.fx_t[k] < FX_TAP) {
-                if (mine && (ui.fx_on & b) && ui.fx_rt[k] != mine) ui.fx_rt[k] &= (uint8_t)~mine;      /* off here, on in the others */
-                else ui.fx_on ^= b;
-            }
+            else if (plat_ms() - ui.fx_t[k] < FX_TAP) ui.fx_on ^= b;  /* lit, it goes out, on every track it had */
         }
     }
     const uint16_t who = ui.fx_held ? ui.fx_held : (uint16_t)(1u << ui.fx_sel);
@@ -590,6 +587,7 @@ static SMALL void fx_keys(uint32_t keys)
         const uint8_t lead = ui.fx_rt[ui.fx_sel], m = j < NT ? (uint8_t)(1u << FXT[j]) : (uint8_t)FX_EVERY;
         const int set = (lead & m) != m;
         for (int k = 0; k < NFK; k++) if (who >> k & 1u) ui.fx_rt[k] = set ? ui.fx_rt[k] | m : (uint8_t)(ui.fx_rt[k] & ~m);
+        ui.fx_my |= who;
         ui.fx_ed |= ui.fx_held;
     }
     if (down >> BK[10] & 1u) { ui.fx_on = 0; app_say("ALL EFFECTS OFF", ""); }
@@ -629,7 +627,7 @@ static void page(uint8_t p)                  /* keys already down do not count a
         if (p == PG_SEQ && h >= 0) ui.seq_to = (uint8_t)h;
         if (p == PG_LFO && h >= 0) ui.mod_to = (uint8_t)h;
     }
-    ui.fx_held = 0;
+    ui.fx_held = ui.fx_my = 0;
     fx_send();
     ui.keys = plat_keys();
 }
@@ -1499,7 +1497,7 @@ static SMALL void input_run(void)
         if (ui.page == PG_EQ)
             ui.eq_to = (uint8_t)((ui.eq_to + NT + 1 + (ds > 0 ? 1 : -1)) % (NT + 1));
         else if (ui.page == PG_FX) {
-            ui.fx_to = (uint8_t)((ui.fx_to + NT + 1 + (ds > 0 ? 1 : -1)) % (NT + 1));
+            ui.fx_to = (uint8_t)((ui.fx_to + NT + 1 + (ds > 0 ? 1 : -1)) % (NT + 1)); ui.fx_my = 0;
             fx_send();
         }
     }

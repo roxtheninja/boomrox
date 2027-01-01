@@ -161,7 +161,7 @@ page("FX", "Sixteen effects, each on its tracks", f"""
 {two(img("fx"), rows(("White keys", "One effect each. A tap: on or off. Held: only while you hold it"), ("Black 1–5", "The tracks it goes to: LOOPS, PADS, BASS, DRUMS, SAMPLES. Lit: it goes there"), ("Black 6", "LAYERS, the four together"), ("Black 7", "All the tracks, or none"), ("Black 11", "Every effect off")), "scr2")}
 {keys([x.upper() for x in FXN], ["LOOPS", "PADS", "BASS", "DRUMS", "SAMPLES", "LAYERS", "*ALL", "", "", "", "*ALL OFF"])}
 <p>Hold an effect and press the black keys to choose its tracks: it stays on when you let go. With nothing held, they change the last one you touched.</p>
-<p>From an engine, FX opens on it: the white keys are the effects of that engine only. From LIVE, each effect goes to the tracks you gave it. SELECT chooses the engine for the keys and the knobs, or ALL.</p>
+<p>From an engine, FX opens on it: the white keys put effects on that engine, and the black keys add more tracks. A tap on a lit key puts it out on every track it had. From LIVE, each effect goes to the tracks you gave it. SELECT chooses the engine for the keys and the knobs, or ALL.</p>
 {knobs(("KNOBS", ["Chorus", "Reverb", "Delay", "Drive"]), ("WITH SEL", ["Filter", "Level", "Low", "High"]))}
 {box("For the end of eight bars", "Lowpass on everything held for a bar, then let go. Reverse on PADS for half a bar. Tape stop on all of it, and PLAY.")}""")
 

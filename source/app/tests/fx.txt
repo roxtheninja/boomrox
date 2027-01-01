@@ -60,7 +60,7 @@ expect fx_rt 2
 # all off
 tapkey b10
 expect fx_on 0
-# opened from an engine, a key is that engine's: LOWPASS on the drums and on nothing else; from the bass, on it too; off there, on in the drums
+# opened from an engine, a key is that engine's: LOWPASS on the drums and on nothing else; from the bass, on it too; a tap on the lit key puts it out on both
 press SEL
 tap HOME
 release SEL
@@ -80,8 +80,191 @@ tapkey w0
 expect fx_rt 20
 expect fx_on 1
 tapkey w0
-expect fx_rt 16
+expect fx_on 0
+# from an engine, given to every track by hand: the key puts it out whole, and on again with the same tracks. All sixteen
+tapkey w0
 expect fx_on 1
+tapkey b6
+expect fx_rt 63
+tapkey w0
+expect fx_on 0
+tapkey w0
+expect fx_on 1
+expect fx_rt 63
+tapkey w0
+expect fx_on 0
+tapkey w1
+expect fx_on 2
+tapkey b6
+expect fx_rt 63
+tapkey w1
+expect fx_on 0
+tapkey w1
+expect fx_on 2
+expect fx_rt 63
+tapkey w1
+expect fx_on 0
+tapkey w2
+expect fx_on 4
+tapkey b6
+expect fx_rt 63
+tapkey w2
+expect fx_on 0
+tapkey w2
+expect fx_on 4
+expect fx_rt 63
+tapkey w2
+expect fx_on 0
+tapkey w3
+expect fx_on 8
+tapkey b6
+expect fx_rt 63
+tapkey w3
+expect fx_on 0
+tapkey w3
+expect fx_on 8
+expect fx_rt 63
+tapkey w3
+expect fx_on 0
+tapkey w4
+expect fx_on 16
+tapkey b6
+expect fx_rt 63
+tapkey w4
+expect fx_on 0
+tapkey w4
+expect fx_on 16
+expect fx_rt 63
+tapkey w4
+expect fx_on 0
+tapkey w5
+expect fx_on 32
+tapkey b6
+expect fx_rt 63
+tapkey w5
+expect fx_on 0
+tapkey w5
+expect fx_on 32
+expect fx_rt 63
+tapkey w5
+expect fx_on 0
+tapkey w6
+expect fx_on 64
+tapkey b6
+expect fx_rt 63
+tapkey w6
+expect fx_on 0
+tapkey w6
+expect fx_on 64
+expect fx_rt 63
+tapkey w6
+expect fx_on 0
+tapkey w7
+expect fx_on 128
+tapkey b6
+expect fx_rt 63
+tapkey w7
+expect fx_on 0
+tapkey w7
+expect fx_on 128
+expect fx_rt 63
+tapkey w7
+expect fx_on 0
+tapkey w8
+expect fx_on 256
+tapkey b6
+expect fx_rt 63
+tapkey w8
+expect fx_on 0
+tapkey w8
+expect fx_on 256
+expect fx_rt 63
+tapkey w8
+expect fx_on 0
+tapkey w9
+expect fx_on 512
+tapkey b6
+expect fx_rt 63
+tapkey w9
+expect fx_on 0
+tapkey w9
+expect fx_on 512
+expect fx_rt 63
+tapkey w9
+expect fx_on 0
+tapkey w10
+expect fx_on 1024
+tapkey b6
+expect fx_rt 63
+tapkey w10
+expect fx_on 0
+tapkey w10
+expect fx_on 1024
+expect fx_rt 63
+tapkey w10
+expect fx_on 0
+tapkey w11
+expect fx_on 2048
+tapkey b6
+expect fx_rt 63
+tapkey w11
+expect fx_on 0
+tapkey w11
+expect fx_on 2048
+expect fx_rt 63
+tapkey w11
+expect fx_on 0
+tapkey w12
+expect fx_on 4096
+tapkey b6
+expect fx_rt 63
+tapkey w12
+expect fx_on 0
+tapkey w12
+expect fx_on 4096
+expect fx_rt 63
+tapkey w12
+expect fx_on 0
+tapkey w13
+expect fx_on 8192
+tapkey b6
+expect fx_rt 63
+tapkey w13
+expect fx_on 0
+tapkey w13
+expect fx_on 8192
+expect fx_rt 63
+tapkey w13
+expect fx_on 0
+tapkey w14
+expect fx_on 16384
+tapkey b6
+expect fx_rt 63
+tapkey w14
+expect fx_on 0
+tapkey w14
+expect fx_on 16384
+expect fx_rt 63
+tapkey w14
+expect fx_on 0
+tapkey w15
+expect fx_on 32768
+tapkey b6
+expect fx_rt 63
+tapkey w15
+expect fx_on 0
+tapkey w15
+expect fx_on 32768
+expect fx_rt 63
+tapkey w15
+expect fx_on 0
+# the page again: its own engine only
+tap FX
+tap FX
+tapkey w15
+expect fx_rt 4
+tapkey w15
+expect fx_on 0
 tap FX
 # each sound of the drums its filter
 press SEL
