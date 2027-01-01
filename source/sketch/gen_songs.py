@@ -71,10 +71,10 @@ S = [
  ("GOODNIGHT CREW", 70, 11, HAR, "VIBES", "CLOUD", "SUB", (48, 20, 45, 60), (56, 100, 60, 60), (45, 45, 40, 0), "0: 3: 4+ 0:", ("HOLD", "HOLD"), "5+ 3: 4+ 0:", ("HOLD", "HOLD"), ("ONE", "SOFT"), "DEEP@FAT", "DEEP+", "DEEP*"),
 ]
 LOFI = {"SPRAY CAN": 2, "SECOND SIDE": 2, "CORNER STORE": 2, "CURB WAX": 3, "ARCADE CLOSED": 3}      # the others, 1: CLOUD
-SM = {   # the samples: (bar, step, which, semitones). 1 lighter 2 zippo 3 match 4 grinder 5 paper 6 inhale 7 bong 8 exhale 9 cough 10 can 11 ice; 12 siren 13 whistle 14 sword 15 blade 16 scratch 17 chirp 18 rewind 19 needle 20 tape 21 spray 22 ollie
+SM = {   # the samples: (bar, step, which, semitones). 1 lighter 2 zippo 3 match 4 grinder 5 paper 6 inhale 7 bong 8 exhale 9 cough 10 can 11 ice; 12 siren 13 sword 14 blade 15 scratch 16 chirp 17 rewind 18 needle 19 tape 20 spray 21 wheels 22 ollie
  "GOLDEN HOUR": [(4, 8, 2, 0), (5, 8, 6, 0), (12, 8, 8, 0)], "BENCH TALK": [(4, 8, 1, 0), (5, 8, 8, 0), (12, 6, 10, 0)], "RAINY STAIRS": [(4, 4, 3, 0), (12, 4, 8, -2)],
- "SPRAY CAN": [(4, 4, 21, 0), (8, 12, 16, 0), (12, 4, 21, -2)], "SECOND SIDE": [(1, 0, 19, 0), (8, 8, 17, 0), (16, 8, 18, 0)], "CURB WAX": [(1, 0, 22, 0), (8, 4, 12, 0), (12, 6, 16, -3)],
- "SUNDAY TAPE": [(1, 0, 20, 0), (4, 4, 11, 0), (12, 4, 10, 0)], "LAST BUS": [(4, 6, 1, 0), (5, 6, 6, 0), (12, 4, 8, -2)], "ARCADE CLOSED": [(4, 12, 14, 0), (8, 12, 13, 0), (12, 12, 15, 0)], "CORNER STORE": [(1, 0, 12, 0), (8, 6, 14, 0), (12, 4, 4, 0)],
+ "SPRAY CAN": [(4, 4, 20, 0), (8, 12, 15, 0), (12, 4, 20, -2)], "SECOND SIDE": [(1, 0, 18, 0), (8, 8, 16, 0), (16, 8, 17, 0)], "CURB WAX": [(1, 0, 21, 0), (8, 4, 12, 0), (12, 6, 22, 0)],
+ "SUNDAY TAPE": [(1, 0, 19, 0), (4, 4, 11, 0), (12, 4, 10, 0)], "LAST BUS": [(4, 6, 1, 0), (5, 6, 6, 0), (12, 4, 8, -2)], "ARCADE CLOSED": [(4, 12, 13, 0), (8, 12, 16, 0), (12, 12, 14, 0)], "CORNER STORE": [(1, 0, 12, 0), (8, 6, 13, 0), (12, 4, 4, 0)],
  "GOODNIGHT CREW": [(4, 4, 7, 0), (6, 0, 8, 0), (12, 4, 5, 0)]}      # PORCH LIGHT: none
 def q(s): return '"%s"' % s
 def song(s):

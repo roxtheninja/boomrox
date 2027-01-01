@@ -10,7 +10,7 @@
 #define BPM_MIN 60
 #define BPM_MAX 200
 #define APP_BIG_FONT FONT_M               /* the platform's own screens: the smaller of its two big faces */
-#define APP_VERSION "0.1.0"
+#define APP_VERSION "0.2.0"
 #define APP_SPLASH                        /* a plain screen until the app's own intro, which has sound */
 void app_splash(void);
 
@@ -27,14 +27,6 @@ void app_frame(void);
 void app_input_only(void);
 void app_say(const char *a, const char *b);
 
-#define APP_FILES                        /* the 6 user break slots */
-int app_file_busy(void);
-int app_file(uint32_t i, plat_file_info_t *f);
-int app_file_read(uint32_t i, uint32_t off, void *dst, uint32_t n);
-int app_file_begin(uint32_t i, uint32_t size);
-int app_file_write(uint32_t i, uint32_t off, const void *src, uint32_t n);
-int app_file_commit(uint32_t i, uint32_t size, uint32_t crc);
-int app_file_delete(uint32_t i);
 #ifdef PLAT_HOST
 #define APP_HOST_CMD
 #define APP_HOST_EXPECT

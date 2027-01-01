@@ -442,7 +442,7 @@ static const char *kl_name(uint8_t code)     /* the key's loop, in notes of this
 {
     static const char *const N[] = {"1/128", "1/64", "1/32", "3/64", "1/16", "3/32", "1/8", "3/16", "1/4", "3/8", "1/2", "1 BAR"};
     static const uint8_t V[] = {1, 2, 4, 6, 8, 12, 16, 24, 32, 48, 64, 128};      /* 128ths */
-    if (!code) return "KEY";
+    if (!code) return "LEN: KEY";
     const int v = (int)(klen(code) * (float)brk_n16 * 0.5f + 0.5f);
     for (unsigned i = 0; i < sizeof V; i++) if (V[i] >= v) return N[i];
     return N[11];
@@ -451,7 +451,8 @@ static uint8_t br_all;                       /* SEL was down as a knob turned: i
 static void rel_name(char *t, uint32_t n)    /* how long a chop takes to go: to a tenth of a second */
 {
     const int32_t v = (int32_t)(0.12f * fm_exp2f(0.6f * (float)n) + 0.5f);
-    num(t, v / 10); cat(t, "."); num(t + strlen(t), v % 10); cat(t, " S");
+    char d[4];
+    num(t, v / 10); cat(t, "."); num(d, v % 10); cat(t, d); cat(t, " S");
 }
 static SMALL void brk_knobs(int32_t d1, int32_t d2, int32_t d3, int32_t d4, int32_t da, int all)      /* a white key held: its own chop. all: and the other fifteen */
 {

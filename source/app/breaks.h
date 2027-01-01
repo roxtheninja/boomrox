@@ -22,7 +22,7 @@ static float klen(uint8_t c) { return c == 9 ? 0.125f : c == 10 ? 0.25f : c == 1
 static int brk_auto(void)
 {
     static const uint8_t MINOR[NSCALE] = {0, 5, 7, 0, 5, 9, 2};      /* from a scale's root to that of the minor with its notes, or nearly */
-    return st.scn < NBREAKS ? (sc_root + 2 + MINOR[sc_type] + 30 - BREAKS[st.scn].key) % 12 - 6 : 0;
+    return (sc_root + 2 + MINOR[sc_type] + 30 - BREAKS[st.scn].key) % 12 - 6;
 }
 
 static void bt_cell(btk_t *t, uint32_t p, uint16_t keep, uint16_t put) { t->c[p] = (uint16_t)((t->c[p] & keep) | put); }
@@ -201,7 +201,7 @@ static float break_frame(float spb)
         brk_src = (uint8_t)at; brk_key = (uint8_t)(at * 16u / n16);
         brk_ph = (uint8_t)((n16 > 16u ? (float)(at & 1u) * 0.5f + x / spb * 0.5f : x / spb) * 255.0f);
         const float ps = pr > 1.0f ? src : src * pr;                /* higher: its own sixteenth, sooner over, and its end held while it fades; never the next hit */
-        if (st.scn < NBREAKS && !now_rev && !prev_rev) {            /* notes that ring: an eighth at a time, so that a change of tempo is mended half as often, and softly */
+        if (!now_rev && !prev_rev) {            /* notes that ring: an eighth at a time, so that a change of tempo is mended half as often, and softly */
             const uint32_t odd = at & 1u, e0 = at - odd;
             const float xx = x + (float)odd * spb;
             b = read_way((float)e0 * src, 2.0f * ps, xx * ra, 0);

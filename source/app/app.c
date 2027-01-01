@@ -52,8 +52,7 @@ enum { PG_BREAK, PG_PAD, PG_FX, PG_GLO, PG_EQ, PG_NONE, PG_LFO, PG_BASS, PG_DRUM
 
 static const char *brk_name(uint32_t i)
 {
-    static const char *const U[USLOTS] = {"USER 1", "USER 2"};
-    return i < NBREAKS ? BREAKS[i].name : U[i - NBREAKS];
+    return BREAKS[i].name;
 }
 
 static struct {
@@ -1677,78 +1676,8 @@ void app_frame(void)
     }
 }
 
-/* ---- files for the computer: the 6 slots (fm1-base's companion protocol) ---- */
-int app_file_busy(void) { return st.playing; }
-
-int app_file(uint32_t i, plat_file_info_t *f)
-{
-    if (i >= USLOTS) return -1;
-    uint32_t n = user_len(i);
-    f->name = brk_name(NBREAKS + i);
-    f->kind = PLAT_FK_SAMPLE;
-    f->flags = PLAT_FF_READ | PLAT_FF_WRITE | PLAT_FF_DELETE;
-    f->size = n ? 8u + (n + 1u) / 2u : 0u;
-    f->room = USLOT_BYTES;
-    return 0;
-}
-
-int app_file_read(uint32_t i, uint32_t off, void *dst, uint32_t n)
-{
-    const uint8_t *p = i < USLOTS ? plat_data(uslot(i)) : 0;
-    if (!p || off > USLOT_BYTES || n > USLOT_BYTES - off) return -1;
-    for (uint32_t k = 0; k < n; k++) ((uint8_t *)dst)[k] = p[off + k];
-    return 0;
-}
-
-static void slot_gone(uint32_t i)            /* the slot is changing: if it was playing, back to scene 1 */
-{
-    if (st.scn == NBREAKS + i || st.scn_next == NBREAKS + i) scene_enter(0, 1);
-}
-
-int app_file_begin(uint32_t i, uint32_t size)
-{
-    if (i >= USLOTS || size < 16u || size > USLOT_BYTES) return -1;
-    slot_gone(i);
-    scene[NBREAKS + i].bpm = 0;                /* a new loop: its own tempo again */
-    if (plat_data_erase(uslot(i))) return -1;
-    uw.erased = 0x1000u;
-    return 0;
-}
-
-int app_file_write(uint32_t i, uint32_t off, const void *src, uint32_t n)
-{
-    const uint8_t *s = src;
-    if (i >= USLOTS || off > USLOT_BYTES || n > USLOT_BYTES - off) return -1;
-    while (uw.erased < off + n) {
-        if (plat_data_erase(uslot(i) + uw.erased)) return -1;
-        uw.erased += 0x1000u;
-    }
-    while (n && off < 8u) { uw.head[off++] = *s++; n--; }   /* the header stays in RAM */
-    return n ? plat_data_write(uslot(i) + off, s, n) : 0;
-}
-
-int app_file_commit(uint32_t i, uint32_t size, uint32_t crc)
-{
-    const uint8_t *p = i < USLOTS ? plat_data(uslot(i)) : 0;
-    if (!p || size < 16u || size > USLOT_BYTES) return -1;
-    uint32_t c = crc_add(0xFFFFFFFFu, uw.head, 8u);
-    if ((crc_add(c, p + 8, size - 8u) ^ 0xFFFFFFFFu) != crc) return -2;
-    uint32_t len = mc_rd32(uw.head + 4);
-    if (mc_rd32(uw.head) != 0x3142434Du || len > USER_MAX || 8u + (len + 1u) / 2u != size) return -1;
-    if (plat_data_write(uslot(i), uw.head, 8u)) return -1;
-    app_say(brk_name(NBREAKS + i), "LOADED");
-    return 0;
-}
-
-int app_file_delete(uint32_t i)
-{
-    if (i >= USLOTS) return -1;
-    slot_gone(i);
-    return plat_data_erase(uslot(i));
-}
-
 #ifdef PLAT_HOST
-/* for tests: "load SLOT FILE.mcb" does the same steps as the computer */
+/* for the tests */
 int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, const char *d)
 {
     if (!strcmp(cmd, "calm")) { ui.hold = 0; ui.fx_on = 0; ui.fx_held = 0; fx_send(); song_stop(); return 1; }      /* STOP, nothing held, no effect */
@@ -1759,22 +1688,13 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         fx_send(); lim_most[0] = lim_most[1] = 0.0f;
         return 1;
     }
-    if (strcmp(cmd, "load")) return 0;
-    static uint8_t buf[USLOT_BYTES + 1];
-    FILE *fp = fopen(b, "rb");
-    uint32_t i = (uint32_t)atoi(a), n = fp ? (uint32_t)fread(buf, 1, sizeof buf, fp) : 0;
-    if (fp) fclose(fp);
-    int r = app_file_begin(i, n);
-    for (uint32_t off = 0; !r && off < n; off += 512u)
-        r = app_file_write(i, off, buf + off, n - off < 512u ? n - off : 512u);
-    if (!r) r = app_file_commit(i, n, crc_add(0xFFFFFFFFu, buf, n) ^ 0xFFFFFFFFu);
-    printf("  load slot %u: %s (%u samples)\n", i, r ? "FAILED" : "ok", user_len(i));
-    return 1;
+    return 0;
 }
 static int bt_note(int k) { const int i = bl_at(&bul[0], k); return i < 0 ? BU_NONE : BNOTE(bul[0].e[i].key); }
 int app_expect(const char *what, int *got)   /* the drums, for the tests */
 {
     if (!strcmp(what, "dr_pat")) *got = dr_pat;
+    else if (!strcmp(what, "brk_busy")) *got = brk_busy; else if (!strcmp(what, "brk_auto")) *got = brk_auto(); else if (!strcmp(what, "brk_only")) *got = btk.only;
     else if (!strcmp(what, "brk_tr")) *got = VS(V_BREAK).tr;
     else if (!strcmp(what, "glue")) *got = glue; else if (!strcmp(what, "glue_db10")) *got = (int)(glue_gr * 10.0f); else if (!strcmp(what, "side")) *got = (int)(glue_sc * 100.0f + 0.5f);
     else if (!strcmp(what, "tails")) *got = (int)(lim_most[0] * 100.0f); else if (!strncmp(what, "solo_", 5)) { for (int i = 0; i < NT; i++) if (i != what[5] - 48) *CV[i] = 0; *got = 1; } else if (!strcmp(what, "tails_ok")) *got = lim_most[0] > 0.02f && lim_most[0] < 1.0f; else if (!strcmp(what, "mix_ok")) *got = lim_most[1] > 0.05f && lim_most[1] < 1.8f;

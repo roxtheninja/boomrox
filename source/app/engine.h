@@ -32,8 +32,15 @@ static inline __attribute__((always_inline)) int32_t ad_next(adpcm_t *a, const u
 }
 
 /* ---- state ---- */
-#include "userbrk.h"
-#define NALL (NBREAKS + USLOTS)              /* one scene per break: the built-in ones, then the user slots */
+static uint32_t crc_add(uint32_t c, const uint8_t *p, uint32_t n)
+{
+    while (n--) {
+        c ^= *p++;
+        for (int k = 0; k < 8; k++) c = c >> 1 ^ (0xEDB88320u & (0u - (c & 1u)));
+    }
+    return c;
+}
+#define NALL NBREAKS                         /* one scene a loop */
 enum { CH_M7, CH_SCALE = 14, CH_TRIAD, CH_9TH, CH_ADD9, CH_SUS2, CH_SUS4, CH_6TH, CH_OPEN, CH_NOTE, CH_CLUST, NCHTYPES, CH_FREE = 31 };        /* m7: where every scene starts */
 
 typedef struct {
@@ -145,16 +152,12 @@ static void loop_clear(void)
     loop_n = 0;
     loop_slice = -1;
 }
-#define PCM_MAX (USER_MAX > BRK_MAX ? USER_MAX : BRK_MAX)
+#define PCM_MAX BRK_MAX
 static int16_t brk_pcm[PCM_MAX] PLAT_POOL;
 static volatile uint32_t brk_len = 16;
-static uint32_t brk_size(uint32_t i) { return i < NBREAKS ? BREAKS[i].len : user_len(i - NBREAKS); }
+static uint32_t brk_size(uint32_t i) { return BREAKS[i].len; }
 static float held_pos, duck_env;
 
-static uint32_t brk_steps_of(uint32_t i, uint32_t len)       /* user loops under 2 s are one bar */
-{
-    return i < NBREAKS ? BREAKS[i].steps : len < 44100u ? 16u : 32u;
-}
 static volatile uint32_t brk_n16 = 32;
 static volatile float brk_rate = 1.0f;           /* its samples to one of ours: each loop is kept at its own rate */
 
@@ -172,7 +175,7 @@ static void brk_decode(uint32_t count)
 static void brk_load(uint32_t i, int now)
 {
     const uint32_t n = brk_size(i);
-    const uint8_t *d = i < NBREAKS ? BREAKS[i].d : plat_data(uslot(i - NBREAKS)) + 8;
+    const uint8_t *d = BREAKS[i].d;
     ld.n = 0;                            /* first: from here the render leaves it alone */
     LD_FENCE();
     brk_len = 16;                        /* audio may run while we decode: always stay inside the buffer */
@@ -191,14 +194,14 @@ static void brk_load(uint32_t i, int now)
         ld.n = n;
     }
     LD_FENCE();
-    brk_n16 = brk_steps_of(i, n); brk_rate = i < NBREAKS ? BREAKS[i].rate : 1.0f;
+    brk_n16 = BREAKS[i].steps; brk_rate = BREAKS[i].rate;
     brk_len = n;
 }
 #ifdef PLAT_HOST
 static int brk_whole(void)                   /* for the tests: the break in memory is the one it should be */
 {
     adpcm_t a = {0, 0, 0};
-    const uint8_t *d = st.scn < NBREAKS ? BREAKS[st.scn].d : plat_data(uslot(st.scn - NBREAKS)) + 8;
+    const uint8_t *d = BREAKS[st.scn].d;
     for (uint32_t k = 0; k < brk_size(st.scn); k++) if (brk_pcm[k] != (int16_t)ad_next(&a, d)) return 0;
     return 1;
 }
@@ -210,8 +213,7 @@ static void scene_enter(uint32_t i, int now)
     if (!brk_size(i)) i = 0;
     st.scn = st.scn_next = (uint8_t)i;
     brk_load(i, now);
-    uint32_t len = brk_len;
-    int32_t native = i < NBREAKS ? BREAKS[i].bpm : (int32_t)((float)brk_n16 * SR * 15.0f / (float)len + 0.5f);
+    const int32_t native = (int32_t)BREAKS[i].bpm;
     if (st.bpm < 1.0f) st.bpm = (float)clamp(native, BPM_MIN, BPM_MAX);       /* the tempo and the space are ours, not the break's: a new break keeps them */
 }
 
@@ -273,7 +275,7 @@ static void steps_init(void)                     /* the break's: none. The pads'
 {
     static psq_t q;
     for (int v = 0; v < NVER; v++) {
-        memset(&btkv[v], 0, sizeof btkv[v]); btkv[v].bars = 2;
+        memset(&btkv[v], 0, sizeof btkv[v]); btkv[v].bars = 2; btkv[v].only = 1;      /* the chops alone */
         q.n = NSTEPS;
         for (int i = 0; i < NSTEPS; i++) {
             q.len[i] = 1;
@@ -1095,7 +1097,7 @@ static void engine_frame(float *outl, float *outr)
     dl += (fl - dl) * 0.35f;
     dr += (fr - dr) * 0.35f;
     float tl = fl + (fl - dl) * air, tr = fr + (fr - dr) * air;
-    float ab = (st.scn < NBREAKS ? 0.0f : fm_fabsf(b)) + fm_fabsf(dk);      /* the kick ducks the pads and the bass, and so does a loop of yours, that may be drums */
+    float ab = fm_fabsf(dk);                   /* the kick ducks the pads and the bass */
     if (!(duck_env >= 0.0f && duck_env < 99.0f)) { duck_env = 0.0f; pad_heal++; }
     duck_env += (ab - duck_env) * (ab > duck_env ? 0.01f : 0.0008f);
     float duck = 1.0f - fm_clampf(fm_clampf(duck_env, 0.0f, 0.45f) * pump, 0.0f, 0.9f);
@@ -1196,8 +1198,8 @@ static void engine_frame(float *outl, float *outr)
     for (int i = 0; i < NT && (FX_KEEP >> FX_CYMBAL & 1u); i++) if (fxg[i][FX_CYMBAL] > cg) cg = fxg[i][FX_CYMBAL];
     if (FX_KEEP >> FX_CYMBAL & 1u) cymbal_frame(spb, cg, &cl, &cr);
     else (void)cg;
-    const float side = glue_side(dk, st.scn < NBREAKS ? 0.0f : bl, spb);
-    float l = bl * (st.scn < NBREAKS ? side : glue_bk) + (pl + sl + cl + lyr[0]) * side + ql * glue_bs + gl, r = br * (st.scn < NBREAKS ? side : glue_bk) + (pr + sr + cr + lyr[1]) * side + qr * glue_bs + gr;
+    const float side = glue_side(dk, 0.0f, spb);
+    float l = bl * side + (pl + sl + cl + lyr[0]) * side + ql * glue_bs + gl, r = br * side + (pr + sr + cr + lyr[1]) * side + qr * glue_bs + gr;
     const float up = live_build(&l, &r);                     /* the tails go on when it cuts */
     static lim_t lw = {.g = 1.0f}, lm = {.g = 1.0f};
     wl = e * 0.7f + wl * wet; wr = e * 0.7f + wr * wet;

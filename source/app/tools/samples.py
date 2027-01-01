@@ -32,7 +32,7 @@ def encode(x, idx=0):                          # idx: the step it starts from (a
 BREAKS = [("PIANO", "loops/piano_83.wav", 32, 6), ("GUITAR", "loops/guitar_87.wav", 32, 8), ("BOSSA", "loops/bossa_87.wav", 32, 9), ("VIBES", "loops/vibes_82.wav", 32, 7), ("SAX", "loops/sax_80.wav", 32, 8)]
 # one-shots on the black keys, left to right, two banks of eleven: each at the rate of its file (sketch/gen_real.py)
 SHOTS = ["LIGHTER", "ZIPPO", "MATCH", "GRINDER", "PAPER", "INHALE", "BONG", "EXHALE", "COUGH", "CAN OPEN", "ICE",
-         "SIREN", "WHISTLE", "SWORD", "BLADE", "SCRATCH", "CHIRP", "REWIND", "NEEDLE", "TAPE", "SPRAY", "OLLIE"]
+         "SIREN", "SWORD", "BLADE", "SCRATCH", "CHIRP", "REWIND", "NEEDLE", "TAPE", "SPRAY", "WHEELS", "OLLIE"]
 
 def best(x, keep=6):                           # the same code, chosen looking ahead: of all that could follow, the six nearest so far are kept (a decibel less noise)
     st = [(0, 0, 0, None)]

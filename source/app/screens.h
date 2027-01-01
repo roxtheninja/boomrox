@@ -801,7 +801,7 @@ static SMALL void draw_mod(int32_t o)
 /* ---- the foot of the screen: what the hands can do, and the four knobs as dials ---- */
 static SMALL void draw_eng_strip(int e)
 {
-    static const char *const A[3][2] = {{"HOLD A WHITE KEY: IT LOOPS", "WHITE: STEP    BLACK: SLICE"}, {"", ""}, {"", "WHITE: STEP    BLACK: NOTE"}};
+    static const char *const A[3][2] = {{"WHITE HELD: ITS KNOBS  ALGO: MODE", "WHITE: STEP    BLACK: SLICE"}, {"", ""}, {"", "WHITE: STEP    BLACK: NOTE"}};
     static const char *const B[3] = {"BLACK: ROLLS AND FX   11: ERASE", "", "ALGO: SOUND    SELECT: LENGTH"};
     char t[40] = "";
     const char *a = A[e][e != E_PAD && (eng_steps >> e & 1u)], *b = B[e];

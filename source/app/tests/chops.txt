@@ -1,0 +1,64 @@
+# LOOPS' chops: as long as the key, or as its LENGTH; then RELEASE; the pitch of one, and of the loop; in the song's key by itself
+wait 2500
+expect bare 1
+tap HOME
+tap HOME
+expect page 0
+expect brk_only 1
+# the key: it goes on while it is down, past its slice, and goes away in half a second
+key w0 down
+wait 1500
+expect brk_busy 1
+key w0 up
+wait 250
+expect brk_busy 1
+wait 900
+expect brk_busy 0
+# a long release
+key w0 down
+turn K3 5
+key w0 up
+wait 2500
+expect brk_busy 1
+wait 4500
+expect brk_busy 0
+# no release to speak of, and a LENGTH of a slice: it ends though the key stays down
+key w0 down
+turn K3 -15
+wait 20
+turn K2 4
+wait 1500
+expect brk_busy 0
+key w0 up
+wait 100
+# playing: the chops alone; what is recorded comes back
+tap PLAY
+wait 2000
+expect brk_busy 0
+tap REC
+wait 3000
+key w5 down
+wait 500
+key w5 up
+tap REC
+expect bt_hits 1
+tap PLAY
+wait 300
+# the loop under them, and back
+press SEL
+turn SELECT 1
+release SEL
+expect brk_only 0
+press SEL
+turn SELECT -1
+release SEL
+expect brk_only 1
+# PITCH: the whole loop's
+turn K4 3
+expect brk_tr 3
+# piano is in F sharp minor, and with no song the key is D minor: four down. The next one, guitar, in G sharp minor: six
+expect brk_auto -4
+turn PRESET 1
+wait 200
+expect brk_auto -6
+expect guard 0
