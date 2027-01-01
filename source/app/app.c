@@ -14,7 +14,6 @@
 #define scale_note(...) PLAT_FAR(scale_note)(__VA_ARGS__)
 #define ch_notes(...) PLAT_FAR(ch_notes)(__VA_ARGS__)
 #define loop_pos(...) PLAT_FAR(loop_pos)(__VA_ARGS__)
-#define scene_enter(...) PLAT_FAR(scene_enter)(__VA_ARGS__)
 #define shot_voice(...) PLAT_FAR(shot_voice)(__VA_ARGS__)
 #include "legend.h"
 /* here the sequences are the ones in hand (they sound from the next bar), not the ones that sound */

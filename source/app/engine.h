@@ -212,7 +212,7 @@ static int brk_whole(void)                   /* for the tests: the break in memo
 #endif
 
 
-static PLAT_RAM_CODE void scene_enter(uint32_t i, int now)
+static void scene_enter(uint32_t i, int now)
 {
     if (!brk_size(i)) i = 0;
     st.scn = st.scn_next = (uint8_t)i;
@@ -1237,7 +1237,7 @@ static PLAT_RAM_CODE void engine_frame(float *outl, float *outr)
                 const float keep = st.bpm;
                 const uint32_t old = st.scn;
                 const uint16_t own = scene[old].bpm;
-                scene_enter(st.scn_next, 0);
+                PLAT_FAR(scene_enter)(st.scn_next, 0);
                 scene[old].bpm = own;
                 st.bpm = keep;
                 brk_off = 0;                      /* the song's position is everybody's: it goes on */

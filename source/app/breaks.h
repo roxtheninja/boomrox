@@ -265,8 +265,12 @@ static float break_frame(float spb)
         brk_ph = (uint8_t)((n16 > 16u ? (float)(at & 1u) * 0.5f + x / spb * 0.5f : x / spb) * 255.0f);
         static uint32_t at_was;
         const float fit = src / spb;
+        if (!open_ && og < 0.0005f) { og = 0.0f; b = 0.0f; hd_on = 0; }      /* the chops alone: nobody hears the loop, and it is not worked out */
+        else {
         b = brk_head(((float)at + (now_rev ? 1.0f - x / spb : x / spb)) * src, ra, fit, now_rev ? -1 : 1, hd_on != 5 + now_rev || (at != at_was && at != (at_was + 1u) % n16));
-        at_was = at; hd_on = (uint8_t)(5 + now_rev);
+        hd_on = (uint8_t)(5 + now_rev);
+        }
+        at_was = at;
         og += ((open_ ? 1.0f : 0.0f) - og) * 0.02f;
         b *= og;
     }
