@@ -25,6 +25,10 @@ static int brk_auto(void)
     return (sc_root + 2 + MINOR[sc_type] + 30 - BREAKS[st.scn].key) % 12 - 6;
 }
 
+/* where a key's chop begins: on a note of the loop (sketch/gen_cuts.py). A loop with fewer than sixteen of its own gives the last keys the first ones, an octave down */
+static int cut_low(int k) { return k >= (int)BREAKS[st.scn].ncut; }
+static float cut_at(int k) { return (float)((uint32_t)BREAKS[st.scn].cut[k & 15] * 2u % brk_len); }
+
 static void bt_cell(btk_t *t, uint32_t p, uint16_t keep, uint16_t put) { t->c[p] = (uint16_t)((t->c[p] & keep) | put); }
 
 /* The loop at the song's tempo and at its own pitch. The head runs at the pitch's speed; where the song's time says it should be goes at another. While the two are close
@@ -99,11 +103,13 @@ static float break_frame(float spb)
 
     /* ---- the hand: a press waits for the grid, unless it comes just after it; a tap plays its whole slice */
     const int8_t h = st.slice;
-    if (h != was_h) { if (h >= 0) pend = h; was_h = h; }
+    static float down;                           /* how long its key has been: a chop that had to wait lasts as much all the same */
+    if (h != was_h) { if (h >= 0) { pend = h; down = 0.0f; } was_h = h; }
+    if (h >= 0) down += 1.0f;
     if (pend >= 0) {
         const uint32_t g = brk_snap == 2 ? 2u : 1u;
         const float gx = (float)(clock % g) * spb + x;
-        if (!play || !brk_snap || gx < 0.28f * spb) {
+        if (!play || !brk_snap || gx < 0.4f * spb) {
             hand = pend; pend = -1; hit = jump = 1;
             held_pos = 0.0f; env = 1.0f; skew = play && brk_snap ? gx : 0.0f;
             const float s = klen(kset[hand].len) * (float)n16 / 16.0f;
@@ -112,9 +118,9 @@ static float break_frame(float spb)
     } else if (hand >= 0 && (h != hand || (KCHOP(hand) && kset[hand].len))) {
         const int free_ = KCHOP(hand) && !kset[hand].len;      /* as long as the key: let go, it goes, but for the shortest of taps */
         const float out = klen(kset[hand].len) * spb * (float)n16 / 16.0f, went = free_ ? held_pos / spb * 16.0f / (float)n16 : klen(kset[hand].len);
-        if (free_ && (!play || btk.only) ? held_pos >= 0.06f * SR : !play ? held_pos >= out - 1.0f : step_new && (int32_t)(clock - until) >= 0) {
+        if (free_ && (!play || btk.only) ? held_pos >= 0.06f * SR && held_pos >= down : !play ? held_pos >= out - 1.0f : step_new && (int32_t)(clock - until) >= 0) {
             if (play) {                          /* the break goes on from where the slice ended, until the bar line */
-                brk_off = ((uint32_t)(((float)hand + went) * (float)n16 / 16.0f + 0.5f) % n16 + n16 - clock % n16) % n16;
+                brk_off = ((uint32_t)(cut_at(hand) / src + went * (float)n16 / 16.0f + 0.5f) % n16 + n16 - clock % n16) % n16;
                 if (st.rec) { btk_t *t = &btk; const uint32_t n = t->bars * 16u; for (uint32_t p = clock % n; p < n && (t->c[p] & 31u) && !(t->c[p] & BT_HIT); p++) bt_cell(t, p, 0xFFC0u, 0); }
             }
             hand = -1; jump = 1;
@@ -137,7 +143,7 @@ static float break_frame(float spb)
     if (step_new) {
         const int8_t s = (int8_t)((cellv & 31u) - 1);
         if (s < 0) {
-            if (seq >= 0 && hand < 0) { brk_off = ((uint32_t)(((float)seq + klen(kset[seq].len)) * (float)n16 / 16.0f + 0.5f) % n16 + n16 - clock % n16) % n16; jump = 1; }
+            if (seq >= 0 && hand < 0) { brk_off = ((uint32_t)(cut_at(seq) / src + klen(kset[seq].len) * (float)n16 / 16.0f + 0.5f) % n16 + n16 - clock % n16) % n16; jump = 1; }
             seq = -1;
         } else if ((cellv & BT_HIT) || s != seq) {
             seq = s;
@@ -186,9 +192,9 @@ static float break_frame(float spb)
     /* ---- where it is read */
     uint32_t roll = pads >> KP_R32 & 1u || glitch == 1 ? 3u : pads >> KP_R16 & 1u ? 2u : pads >> KP_R8 & 1u ? 1u : glitch == 2 ? 4u : play && slice < 0 ? vary_roll : 0u;
     const keyset_t *k = slice >= 0 ? &kset[slice] : 0;
-    static const keyset_t *k_was; static uint8_t k_pitch; static float k_ra = 1.0f;
-    if (k && (k != k_was || k_pitch != (uint8_t)k->pitch)) { k_was = k; k_pitch = (uint8_t)k->pitch; k_ra = fm_exp2f((float)k->pitch / 12.0f); }
-    const float start = k ? ((float)slice + (float)KSTART(k) * 0.0625f) * cell : 0.0f;
+    static int8_t k_pitch; static float k_ra = 1.0f;
+    if (k) { const int8_t t = (int8_t)(k->pitch - (cut_low(slice) ? 12 : 0)); if (t != k_pitch) { k_pitch = t; k_ra = fm_exp2f((float)t / 12.0f); } }
+    const float start = k ? cut_at(slice) + (float)KSTART(k) * 0.0625f * cell : 0.0f;
     if (roll && roll != roll_was) { roll_t = play ? (uint32_t)x : 0u; roll_p = k ? start : (float)(now % n16) * src; jump = 1; }
     if (!roll && roll_was) jump = 1;
     roll_was = (uint8_t)roll;
@@ -208,7 +214,7 @@ static float break_frame(float spb)
         if (k) held_pos += 1.0f;
     } else if (k) {                              /* a slice, as its key says */
         const float L = klen(k->len), out = spb * (float)n16 / 16.0f * L, lsrc = cell * L;
-        brk_key = (uint8_t)slice; brk_src = (uint8_t)((uint32_t)slice * n16 / 16u);
+        brk_key = (uint8_t)slice; brk_src = (uint8_t)((uint32_t)(start / src) % n16);
         float at = held_pos;
         const int chop = k->mode == KM_CHOP;
         int back = (k->mode == KM_REVERSE) ^ rev;

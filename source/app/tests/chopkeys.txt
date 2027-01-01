@@ -1,0 +1,1321 @@
+# LOOPS: a key is its chop, on the five loops: alone, tapped over one still down, stopped and playing; nothing comes back by itself
+wait 2500
+tap HOME
+tap HOME
+expect page 0
+# loop 1
+key w0 down
+wait 40
+expect brk_key 0
+key w0 up
+wait 30
+key w1 down
+wait 40
+expect brk_key 1
+key w1 up
+wait 30
+key w2 down
+wait 40
+expect brk_key 2
+key w2 up
+wait 30
+key w3 down
+wait 40
+expect brk_key 3
+key w3 up
+wait 30
+key w4 down
+wait 40
+expect brk_key 4
+key w4 up
+wait 30
+key w5 down
+wait 40
+expect brk_key 5
+key w5 up
+wait 30
+key w6 down
+wait 40
+expect brk_key 6
+key w6 up
+wait 30
+key w7 down
+wait 40
+expect brk_key 7
+key w7 up
+wait 30
+key w8 down
+wait 40
+expect brk_key 8
+key w8 up
+wait 30
+key w9 down
+wait 40
+expect brk_key 9
+key w9 up
+wait 30
+key w10 down
+wait 40
+expect brk_key 10
+key w10 up
+wait 30
+key w11 down
+wait 40
+expect brk_key 11
+key w11 up
+wait 30
+key w12 down
+wait 40
+expect brk_key 12
+key w12 up
+wait 30
+key w13 down
+wait 40
+expect brk_key 13
+key w13 up
+wait 30
+key w14 down
+wait 40
+expect brk_key 14
+key w14 up
+wait 30
+key w15 down
+wait 40
+expect brk_key 15
+key w15 up
+wait 30
+tap PLAY
+wait 400
+key w12 down
+wait 164
+expect brk_key 12
+key w7 down
+wait 40
+key w7 up
+wait 90
+expect brk_key 7
+expect slice -1
+key w12 up
+wait 125
+key w6 down
+wait 187
+expect brk_key 6
+key w4 down
+wait 40
+key w4 up
+wait 90
+expect brk_key 4
+expect slice -1
+key w6 up
+wait 47
+key w0 down
+wait 126
+expect brk_key 0
+key w1 down
+wait 40
+key w1 up
+wait 90
+expect brk_key 1
+expect slice -1
+key w0 up
+wait 126
+key w6 down
+wait 186
+expect brk_key 6
+key w11 down
+wait 40
+key w11 up
+wait 90
+expect brk_key 11
+expect slice -1
+key w6 up
+wait 122
+key w11 down
+wait 169
+expect brk_key 11
+key w6 down
+wait 40
+key w6 up
+wait 90
+expect brk_key 6
+expect slice -1
+key w11 up
+wait 41
+key w4 down
+wait 194
+expect brk_key 4
+key w15 down
+wait 40
+key w15 up
+wait 90
+expect brk_key 15
+expect slice -1
+key w4 up
+wait 100
+key w0 down
+wait 215
+expect brk_key 0
+key w2 down
+wait 40
+key w2 up
+wait 90
+expect brk_key 2
+expect slice -1
+key w0 up
+wait 31
+key w11 down
+wait 206
+expect brk_key 11
+key w13 down
+wait 40
+key w13 up
+wait 90
+expect brk_key 13
+expect slice -1
+key w11 up
+wait 105
+key w15 down
+wait 249
+expect brk_key 15
+key w8 down
+wait 40
+key w8 up
+wait 90
+expect brk_key 8
+expect slice -1
+key w15 up
+wait 51
+key w3 down
+wait 183
+expect brk_key 3
+key w0 down
+wait 40
+key w0 up
+wait 90
+expect brk_key 0
+expect slice -1
+key w3 up
+wait 80
+key w8 down
+wait 142
+expect brk_key 8
+key w3 down
+wait 40
+key w3 up
+wait 90
+expect brk_key 3
+expect slice -1
+key w8 up
+wait 124
+key w12 down
+wait 260
+expect brk_key 12
+key w14 down
+wait 40
+key w14 up
+wait 90
+expect brk_key 14
+expect slice -1
+key w12 up
+wait 127
+key w14 down
+wait 121
+expect brk_key 14
+key w9 down
+wait 40
+key w9 up
+wait 90
+expect brk_key 9
+expect slice -1
+key w14 up
+wait 57
+key w6 down
+wait 199
+expect brk_key 6
+key w12 down
+wait 40
+key w12 up
+wait 90
+expect brk_key 12
+expect slice -1
+key w6 up
+wait 128
+key w2 down
+wait 250
+expect brk_key 2
+key w5 down
+wait 40
+key w5 up
+wait 90
+expect brk_key 5
+expect slice -1
+key w2 up
+wait 44
+key w1 down
+wait 228
+expect brk_key 1
+key w10 down
+wait 40
+key w10 up
+wait 90
+expect brk_key 10
+expect slice -1
+key w1 up
+wait 96
+tap PLAY
+wait 700
+turn PRESET 1
+wait 300
+# loop 2
+key w0 down
+wait 40
+expect brk_key 0
+key w0 up
+wait 30
+key w1 down
+wait 40
+expect brk_key 1
+key w1 up
+wait 30
+key w2 down
+wait 40
+expect brk_key 2
+key w2 up
+wait 30
+key w3 down
+wait 40
+expect brk_key 3
+key w3 up
+wait 30
+key w4 down
+wait 40
+expect brk_key 4
+key w4 up
+wait 30
+key w5 down
+wait 40
+expect brk_key 5
+key w5 up
+wait 30
+key w6 down
+wait 40
+expect brk_key 6
+key w6 up
+wait 30
+key w7 down
+wait 40
+expect brk_key 7
+key w7 up
+wait 30
+key w8 down
+wait 40
+expect brk_key 8
+key w8 up
+wait 30
+key w9 down
+wait 40
+expect brk_key 9
+key w9 up
+wait 30
+key w10 down
+wait 40
+expect brk_key 10
+key w10 up
+wait 30
+key w11 down
+wait 40
+expect brk_key 11
+key w11 up
+wait 30
+key w12 down
+wait 40
+expect brk_key 12
+key w12 up
+wait 30
+key w13 down
+wait 40
+expect brk_key 13
+key w13 up
+wait 30
+key w14 down
+wait 40
+expect brk_key 14
+key w14 up
+wait 30
+key w15 down
+wait 40
+expect brk_key 15
+key w15 up
+wait 30
+tap PLAY
+wait 400
+key w4 down
+wait 170
+expect brk_key 4
+key w9 down
+wait 40
+key w9 up
+wait 90
+expect brk_key 9
+expect slice -1
+key w4 up
+wait 28
+key w13 down
+wait 171
+expect brk_key 13
+key w6 down
+wait 40
+key w6 up
+wait 90
+expect brk_key 6
+expect slice -1
+key w13 up
+wait 101
+key w2 down
+wait 232
+expect brk_key 2
+key w7 down
+wait 40
+key w7 up
+wait 90
+expect brk_key 7
+expect slice -1
+key w2 up
+wait 55
+key w5 down
+wait 211
+expect brk_key 5
+key w2 down
+wait 40
+key w2 up
+wait 90
+expect brk_key 2
+expect slice -1
+key w5 up
+wait 75
+key w15 down
+wait 202
+expect brk_key 15
+key w3 down
+wait 40
+key w3 up
+wait 90
+expect brk_key 3
+expect slice -1
+key w15 up
+wait 101
+key w13 down
+wait 170
+expect brk_key 13
+key w4 down
+wait 40
+key w4 up
+wait 90
+expect brk_key 4
+expect slice -1
+key w13 up
+wait 61
+key w12 down
+wait 135
+expect brk_key 12
+key w10 down
+wait 40
+key w10 up
+wait 90
+expect brk_key 10
+expect slice -1
+key w12 up
+wait 110
+key w4 down
+wait 191
+expect brk_key 4
+key w0 down
+wait 40
+key w0 up
+wait 90
+expect brk_key 0
+expect slice -1
+key w4 up
+wait 117
+key w11 down
+wait 180
+expect brk_key 11
+key w1 down
+wait 40
+key w1 up
+wait 90
+expect brk_key 1
+expect slice -1
+key w11 up
+wait 35
+key w14 down
+wait 165
+expect brk_key 14
+key w8 down
+wait 40
+key w8 up
+wait 90
+expect brk_key 8
+expect slice -1
+key w14 up
+wait 57
+key w3 down
+wait 126
+expect brk_key 3
+key w11 down
+wait 40
+key w11 up
+wait 90
+expect brk_key 11
+expect slice -1
+key w3 up
+wait 25
+key w2 down
+wait 141
+expect brk_key 2
+key w12 down
+wait 40
+key w12 up
+wait 90
+expect brk_key 12
+expect slice -1
+key w2 up
+wait 56
+key w1 down
+wait 203
+expect brk_key 1
+key w5 down
+wait 40
+key w5 up
+wait 90
+expect brk_key 5
+expect slice -1
+key w1 up
+wait 22
+key w5 down
+wait 193
+expect brk_key 5
+key w15 down
+wait 40
+key w15 up
+wait 90
+expect brk_key 15
+expect slice -1
+key w5 up
+wait 61
+key w0 down
+wait 225
+expect brk_key 0
+key w13 down
+wait 40
+key w13 up
+wait 90
+expect brk_key 13
+expect slice -1
+key w0 up
+wait 130
+key w12 down
+wait 139
+expect brk_key 12
+key w14 down
+wait 40
+key w14 up
+wait 90
+expect brk_key 14
+expect slice -1
+key w12 up
+wait 57
+tap PLAY
+wait 700
+turn PRESET 1
+wait 300
+# loop 3
+key w0 down
+wait 40
+expect brk_key 0
+key w0 up
+wait 30
+key w1 down
+wait 40
+expect brk_key 1
+key w1 up
+wait 30
+key w2 down
+wait 40
+expect brk_key 2
+key w2 up
+wait 30
+key w3 down
+wait 40
+expect brk_key 3
+key w3 up
+wait 30
+key w4 down
+wait 40
+expect brk_key 4
+key w4 up
+wait 30
+key w5 down
+wait 40
+expect brk_key 5
+key w5 up
+wait 30
+key w6 down
+wait 40
+expect brk_key 6
+key w6 up
+wait 30
+key w7 down
+wait 40
+expect brk_key 7
+key w7 up
+wait 30
+key w8 down
+wait 40
+expect brk_key 8
+key w8 up
+wait 30
+key w9 down
+wait 40
+expect brk_key 9
+key w9 up
+wait 30
+key w10 down
+wait 40
+expect brk_key 10
+key w10 up
+wait 30
+key w11 down
+wait 40
+expect brk_key 11
+key w11 up
+wait 30
+key w12 down
+wait 40
+expect brk_key 12
+key w12 up
+wait 30
+key w13 down
+wait 40
+expect brk_key 13
+key w13 up
+wait 30
+key w14 down
+wait 40
+expect brk_key 14
+key w14 up
+wait 30
+key w15 down
+wait 40
+expect brk_key 15
+key w15 up
+wait 30
+tap PLAY
+wait 400
+key w3 down
+wait 212
+expect brk_key 3
+key w6 down
+wait 40
+key w6 up
+wait 90
+expect brk_key 6
+expect slice -1
+key w3 up
+wait 57
+key w8 down
+wait 144
+expect brk_key 8
+key w14 down
+wait 40
+key w14 up
+wait 90
+expect brk_key 14
+expect slice -1
+key w8 up
+wait 76
+key w11 down
+wait 228
+expect brk_key 11
+key w7 down
+wait 40
+key w7 up
+wait 90
+expect brk_key 7
+expect slice -1
+key w11 up
+wait 46
+key w6 down
+wait 135
+expect brk_key 6
+key w4 down
+wait 40
+key w4 up
+wait 90
+expect brk_key 4
+expect slice -1
+key w6 up
+wait 27
+key w3 down
+wait 163
+expect brk_key 3
+key w2 down
+wait 40
+key w2 up
+wait 90
+expect brk_key 2
+expect slice -1
+key w3 up
+wait 96
+key w7 down
+wait 158
+expect brk_key 7
+key w12 down
+wait 40
+key w12 up
+wait 90
+expect brk_key 12
+expect slice -1
+key w7 up
+wait 97
+key w0 down
+wait 259
+expect brk_key 0
+key w15 down
+wait 40
+key w15 up
+wait 90
+expect brk_key 15
+expect slice -1
+key w0 up
+wait 82
+key w5 down
+wait 183
+expect brk_key 5
+key w11 down
+wait 40
+key w11 up
+wait 90
+expect brk_key 11
+expect slice -1
+key w5 up
+wait 61
+key w6 down
+wait 151
+expect brk_key 6
+key w5 down
+wait 40
+key w5 up
+wait 90
+expect brk_key 5
+expect slice -1
+key w6 up
+wait 126
+key w3 down
+wait 194
+expect brk_key 3
+key w10 down
+wait 40
+key w10 up
+wait 90
+expect brk_key 10
+expect slice -1
+key w3 up
+wait 119
+key w7 down
+wait 171
+expect brk_key 7
+key w0 down
+wait 40
+key w0 up
+wait 90
+expect brk_key 0
+expect slice -1
+key w7 up
+wait 81
+key w12 down
+wait 181
+expect brk_key 12
+key w8 down
+wait 40
+key w8 up
+wait 90
+expect brk_key 8
+expect slice -1
+key w12 up
+wait 76
+key w4 down
+wait 245
+expect brk_key 4
+key w13 down
+wait 40
+key w13 up
+wait 90
+expect brk_key 13
+expect slice -1
+key w4 up
+wait 24
+key w5 down
+wait 227
+expect brk_key 5
+key w1 down
+wait 40
+key w1 up
+wait 90
+expect brk_key 1
+expect slice -1
+key w5 up
+wait 76
+key w7 down
+wait 229
+expect brk_key 7
+key w3 down
+wait 40
+key w3 up
+wait 90
+expect brk_key 3
+expect slice -1
+key w7 up
+wait 126
+key w13 down
+wait 247
+expect brk_key 13
+key w9 down
+wait 40
+key w9 up
+wait 90
+expect brk_key 9
+expect slice -1
+key w13 up
+wait 44
+tap PLAY
+wait 700
+turn PRESET 1
+wait 300
+# loop 4
+key w0 down
+wait 40
+expect brk_key 0
+key w0 up
+wait 30
+key w1 down
+wait 40
+expect brk_key 1
+key w1 up
+wait 30
+key w2 down
+wait 40
+expect brk_key 2
+key w2 up
+wait 30
+key w3 down
+wait 40
+expect brk_key 3
+key w3 up
+wait 30
+key w4 down
+wait 40
+expect brk_key 4
+key w4 up
+wait 30
+key w5 down
+wait 40
+expect brk_key 5
+key w5 up
+wait 30
+key w6 down
+wait 40
+expect brk_key 6
+key w6 up
+wait 30
+key w7 down
+wait 40
+expect brk_key 7
+key w7 up
+wait 30
+key w8 down
+wait 40
+expect brk_key 8
+key w8 up
+wait 30
+key w9 down
+wait 40
+expect brk_key 9
+key w9 up
+wait 30
+key w10 down
+wait 40
+expect brk_key 10
+key w10 up
+wait 30
+key w11 down
+wait 40
+expect brk_key 11
+key w11 up
+wait 30
+key w12 down
+wait 40
+expect brk_key 12
+key w12 up
+wait 30
+key w13 down
+wait 40
+expect brk_key 13
+key w13 up
+wait 30
+key w14 down
+wait 40
+expect brk_key 14
+key w14 up
+wait 30
+key w15 down
+wait 40
+expect brk_key 15
+key w15 up
+wait 30
+tap PLAY
+wait 400
+key w11 down
+wait 223
+expect brk_key 11
+key w1 down
+wait 40
+key w1 up
+wait 90
+expect brk_key 1
+expect slice -1
+key w11 up
+wait 103
+key w11 down
+wait 130
+expect brk_key 11
+key w0 down
+wait 40
+key w0 up
+wait 90
+expect brk_key 0
+expect slice -1
+key w11 up
+wait 83
+key w11 down
+wait 143
+expect brk_key 11
+key w4 down
+wait 40
+key w4 up
+wait 90
+expect brk_key 4
+expect slice -1
+key w11 up
+wait 75
+key w1 down
+wait 162
+expect brk_key 1
+key w13 down
+wait 40
+key w13 up
+wait 90
+expect brk_key 13
+expect slice -1
+key w1 up
+wait 63
+key w8 down
+wait 240
+expect brk_key 8
+key w3 down
+wait 40
+key w3 up
+wait 90
+expect brk_key 3
+expect slice -1
+key w8 up
+wait 122
+key w7 down
+wait 200
+expect brk_key 7
+key w8 down
+wait 40
+key w8 up
+wait 90
+expect brk_key 8
+expect slice -1
+key w7 up
+wait 124
+key w2 down
+wait 255
+expect brk_key 2
+key w11 down
+wait 40
+key w11 up
+wait 90
+expect brk_key 11
+expect slice -1
+key w2 up
+wait 47
+key w4 down
+wait 188
+expect brk_key 4
+key w9 down
+wait 40
+key w9 up
+wait 90
+expect brk_key 9
+expect slice -1
+key w4 up
+wait 63
+key w5 down
+wait 220
+expect brk_key 5
+key w6 down
+wait 40
+key w6 up
+wait 90
+expect brk_key 6
+expect slice -1
+key w5 up
+wait 83
+key w9 down
+wait 191
+expect brk_key 9
+key w7 down
+wait 40
+key w7 up
+wait 90
+expect brk_key 7
+expect slice -1
+key w9 up
+wait 100
+key w13 down
+wait 168
+expect brk_key 13
+key w2 down
+wait 40
+key w2 up
+wait 90
+expect brk_key 2
+expect slice -1
+key w13 up
+wait 25
+key w6 down
+wait 152
+expect brk_key 6
+key w15 down
+wait 40
+key w15 up
+wait 90
+expect brk_key 15
+expect slice -1
+key w6 up
+wait 118
+key w10 down
+wait 135
+expect brk_key 10
+key w5 down
+wait 40
+key w5 up
+wait 90
+expect brk_key 5
+expect slice -1
+key w10 up
+wait 41
+key w10 down
+wait 238
+expect brk_key 10
+key w14 down
+wait 40
+key w14 up
+wait 90
+expect brk_key 14
+expect slice -1
+key w10 up
+wait 92
+key w4 down
+wait 223
+expect brk_key 4
+key w12 down
+wait 40
+key w12 up
+wait 90
+expect brk_key 12
+expect slice -1
+key w4 up
+wait 69
+key w14 down
+wait 120
+expect brk_key 14
+key w10 down
+wait 40
+key w10 up
+wait 90
+expect brk_key 10
+expect slice -1
+key w14 up
+wait 47
+tap PLAY
+wait 700
+turn PRESET 1
+wait 300
+# loop 5
+key w0 down
+wait 40
+expect brk_key 0
+key w0 up
+wait 30
+key w1 down
+wait 40
+expect brk_key 1
+key w1 up
+wait 30
+key w2 down
+wait 40
+expect brk_key 2
+key w2 up
+wait 30
+key w3 down
+wait 40
+expect brk_key 3
+key w3 up
+wait 30
+key w4 down
+wait 40
+expect brk_key 4
+key w4 up
+wait 30
+key w5 down
+wait 40
+expect brk_key 5
+key w5 up
+wait 30
+key w6 down
+wait 40
+expect brk_key 6
+key w6 up
+wait 30
+key w7 down
+wait 40
+expect brk_key 7
+key w7 up
+wait 30
+key w8 down
+wait 40
+expect brk_key 8
+key w8 up
+wait 30
+key w9 down
+wait 40
+expect brk_key 9
+key w9 up
+wait 30
+key w10 down
+wait 40
+expect brk_key 10
+key w10 up
+wait 30
+key w11 down
+wait 40
+expect brk_key 11
+key w11 up
+wait 30
+key w12 down
+wait 40
+expect brk_key 12
+key w12 up
+wait 30
+key w13 down
+wait 40
+expect brk_key 13
+key w13 up
+wait 30
+key w14 down
+wait 40
+expect brk_key 14
+key w14 up
+wait 30
+key w15 down
+wait 40
+expect brk_key 15
+key w15 up
+wait 30
+tap PLAY
+wait 400
+key w6 down
+wait 140
+expect brk_key 6
+key w5 down
+wait 40
+key w5 up
+wait 90
+expect brk_key 5
+expect slice -1
+key w6 up
+wait 24
+key w12 down
+wait 148
+expect brk_key 12
+key w0 down
+wait 40
+key w0 up
+wait 90
+expect brk_key 0
+expect slice -1
+key w12 up
+wait 82
+key w2 down
+wait 185
+expect brk_key 2
+key w9 down
+wait 40
+key w9 up
+wait 90
+expect brk_key 9
+expect slice -1
+key w2 up
+wait 97
+key w1 down
+wait 155
+expect brk_key 1
+key w4 down
+wait 40
+key w4 up
+wait 90
+expect brk_key 4
+expect slice -1
+key w1 up
+wait 25
+key w7 down
+wait 140
+expect brk_key 7
+key w1 down
+wait 40
+key w1 up
+wait 90
+expect brk_key 1
+expect slice -1
+key w7 up
+wait 118
+key w5 down
+wait 253
+expect brk_key 5
+key w6 down
+wait 40
+key w6 up
+wait 90
+expect brk_key 6
+expect slice -1
+key w5 up
+wait 21
+key w15 down
+wait 208
+expect brk_key 15
+key w10 down
+wait 40
+key w10 up
+wait 90
+expect brk_key 10
+expect slice -1
+key w15 up
+wait 125
+key w5 down
+wait 141
+expect brk_key 5
+key w3 down
+wait 40
+key w3 up
+wait 90
+expect brk_key 3
+expect slice -1
+key w5 up
+wait 89
+key w6 down
+wait 217
+expect brk_key 6
+key w14 down
+wait 40
+key w14 up
+wait 90
+expect brk_key 14
+expect slice -1
+key w6 up
+wait 46
+key w8 down
+wait 199
+expect brk_key 8
+key w11 down
+wait 40
+key w11 up
+wait 90
+expect brk_key 11
+expect slice -1
+key w8 up
+wait 69
+key w1 down
+wait 244
+expect brk_key 1
+key w13 down
+wait 40
+key w13 up
+wait 90
+expect brk_key 13
+expect slice -1
+key w1 up
+wait 129
+key w3 down
+wait 144
+expect brk_key 3
+key w12 down
+wait 40
+key w12 up
+wait 90
+expect brk_key 12
+expect slice -1
+key w3 up
+wait 29
+key w4 down
+wait 213
+expect brk_key 4
+key w2 down
+wait 40
+key w2 up
+wait 90
+expect brk_key 2
+expect slice -1
+key w4 up
+wait 85
+key w15 down
+wait 226
+expect brk_key 15
+key w8 down
+wait 40
+key w8 up
+wait 90
+expect brk_key 8
+expect slice -1
+key w15 up
+wait 129
+key w11 down
+wait 233
+expect brk_key 11
+key w15 down
+wait 40
+key w15 up
+wait 90
+expect brk_key 15
+expect slice -1
+key w11 up
+wait 28
+key w2 down
+wait 170
+expect brk_key 2
+key w7 down
+wait 40
+key w7 up
+wait 90
+expect brk_key 7
+expect slice -1
+key w2 up
+wait 101
+tap PLAY
+wait 700
+turn PRESET 1
+wait 300
+expect guard 0

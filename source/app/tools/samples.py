@@ -30,6 +30,12 @@ def encode(x, idx=0):                          # idx: the step it starts from (a
 
 # loops: name, file, length in sixteenths, its key (the minor one of its notes: 0 C .. 11 B)
 BREAKS = [("PIANO", "loops/piano_83.wav", 32, 6), ("GUITAR", "loops/guitar_87.wav", 32, 8), ("BOSSA", "loops/bossa_87.wav", 32, 9), ("VIBES", "loops/vibes_82.wav", 32, 7), ("SAX", "loops/sax_80.wav", 32, 8)]
+# where each loop's chops begin, its samples (sketch/gen_cuts.py): on its notes, all different. Fewer than sixteen: the rest are the first ones, an octave down
+CUTS = {"PIANO": [0, 4234, 8156, 11989, 16166, 20300, 23807, 27602, 31680, 35592, 39401, 43831, 47744, 51587, 55653, 59734],
+        "GUITAR": [1, 3678, 7493, 9771, 12638, 14908, 17758, 30692, 34158, 37837, 41590, 45532, 49720, 56314],
+        "BOSSA": [1043, 4670, 10237, 12104, 17172, 18919, 22648, 26393, 30372, 34080, 36414, 40422, 44102, 47705, 53222, 57117],
+        "VIBES": [0, 8199, 17112, 28003, 40041, 44286, 48298, 52260, 56332],
+        "SAX": [438, 3467, 6660, 9243, 33116, 35590, 51361, 53853, 56266]}
 # one-shots on the black keys, left to right, two banks of eleven: each at the rate of its file (sketch/gen_real.py)
 SHOTS = ["LIGHTER", "ZIPPO", "MATCH", "GRINDER", "PAPER", "INHALE", "BONG", "EXHALE", "COUGH", "CAN OPEN", "ICE",
          "SIREN", "SWORD", "BLADE", "SCRATCH", "CHIRP", "REWIND", "NEEDLE", "TAPE", "SPRAY", "WHEELS", "OLLIE"]
@@ -62,8 +68,8 @@ for i, (name, f, steps, key) in enumerate(BREAKS):
     x = load(ROOT / f, sr=0); d = best(x); total += len(d); lens.append(len(x))
     out.append(table("smp_brk%d" % i, d))
 out.append("#define NBREAKS %du\n#define BRK_MAX %du\n" % (len(BREAKS), max(lens)))
-out.append("static const struct { const char *name; const uint8_t *d; uint32_t len, steps, bpm; float rate; uint8_t key; } BREAKS[NBREAKS] = {%s};\n"
-           % ",".join('{"%s",smp_brk%d,%du,%du,%s,%.5ff,%d}' % (n, i, lens[i], st, f[:-4].split("_")[1], rate(f) / SR, key) for i, (n, f, st, key) in enumerate(BREAKS)))
+out.append("static const struct { const char *name; const uint8_t *d; uint32_t len, steps, bpm; float rate; uint8_t key, ncut; uint16_t cut[16]; } BREAKS[NBREAKS] = {%s};\n"
+           % ",".join('{"%s",smp_brk%d,%du,%du,%s,%.5ff,%d,%d,{%s}}' % (n, i, lens[i], st, f[:-4].split("_")[1], rate(f) / SR, key, len(CUTS[n]), ",".join(str(c // 2) for c in (CUTS[n] * 2)[:16])) for i, (n, f, st, key) in enumerate(BREAKS)))
 lens = []; rs = []
 for i, name in enumerate(SHOTS):
     f = "fx/%s.wav" % name.split()[0].lower(); x = load(ROOT / f, sr=0); d = best(x); total += len(d); lens.append(len(x)); rs.append(rate(f))

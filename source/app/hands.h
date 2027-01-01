@@ -458,7 +458,7 @@ static SMALL void brk_keys(uint32_t keys, uint32_t down)
     static int8_t order[16]; static int no;
     int m = 0;
     for (int i = 0; i < no; i++) if (keys >> WK[order[i]] & 1u) order[m++] = order[i];
-    const int gone = m != no;
+    const int gone = st.slice >= 0 && m != no && !(keys >> WK[st.slice] & 1u);
     no = m;
     int hit = 0;
     for (int k = 0; k < 16; k++) if (down >> WK[k] & 1u) { int in = 0; for (int i = 0; i < no; i++) in |= order[i] == k; if (!in) order[no++] = (int8_t)k; hit = 1; }
@@ -466,7 +466,7 @@ static SMALL void brk_keys(uint32_t keys, uint32_t down)
         const int8_t k = order[no - 1];
         if (ui.hold && st.slice == k) st.slice = -1;                   /* with HOLD the slice stays; its own key lets it go */
         else { st.slice = k; last.slice = (uint8_t)k; }
-    } else if (gone && !ui.hold) st.slice = no ? order[no - 1] : -1;   /* back to the one still down */
+    } else if (gone && !ui.hold) st.slice = -1;   /* let go, it goes: one still down from before does not come back */
     br_key = no ? order[no - 1] : -1;
     uint16_t b = 0;
     for (int j = 0; j < NKP; j++) if (keys >> BK[j] & 1u) b |= (uint16_t)(1u << j);
