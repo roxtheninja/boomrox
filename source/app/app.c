@@ -1270,20 +1270,27 @@ static SMALL void input_run(void)
         app_say("CHAOS", t);
     }
     int oct = (down >> B_OCTUP & 1u) - (down >> B_OCTDN & 1u);
+    /* whose octave: the page's engine; on SEQ, LFO and EQ, the one they show */
+    const int ot = eng >= 0 ? eng : ui.page == PG_SEQ ? ui.seq_to : ui.page == PG_LFO || ui.page == PG_EQ ? pe : -1;
     if (oct && eng_stepping()) {         /* the keys are steps: OCT picks the bar they show */
         const int most = eng == E_DRUM ? 1 : eng_len(eng) / 16 - 1;
         dru.bar = (uint8_t)clamp((int32_t)dru.bar + oct, 0, most);
         char t[4]; num(t, dru.bar + 1); app_say("BAR", t);
-    } else if (oct && (btn >> B_SEL & 1u)) {    /* SEL + OCT: the chords a semitone up (+) or down (-); again: natural */
+    } else if (oct && (btn >> B_SEL & 1u) && ot == E_PAD) {    /* SEL + OCT on PADS: the chords a semitone up (+) or down (-); again: natural */
         acc = (int8_t)(oct > 0 ? (acc > 0 ? 0 : 1) : (acc < 0 ? 0 : -1));
         app_say(acc > 0 ? "SHARP #" : acc < 0 ? "FLAT b" : "NATURAL", "");
     } else if (oct && ui.page == PG_SMP) {          /* the samples: the other bank; LIVE's black keys go with it */
         ui.smp = (uint8_t)(ui.smp % SBANK + (oct > 0 ? SBANK : 0u));
         app_say(oct > 0 ? "SAMPLES 12-22" : "SAMPLES 1-11", "");
-    } else if (oct && ui.page == PG_BASS) {         /* in BASS the octave keys move the bass */
+    } else if (oct && ot == E_BREAK) {              /* LOOPS: the loop and its chops, an octave, if it is within its PITCH */
+        const int32_t t = VS(V_BREAK).tr + 12 * oct;
+        if (t < -12 || t > 12) app_say(oct > 0 ? "LOOP: NO HIGHER" : "LOOP: NO LOWER", "");
+        else { char v[8]; VS(V_BREAK).tr = (int8_t)t; note_text(v, t); app_say("LOOP PITCH", t ? v : "0"); }
+    } else if (oct && ot == E_BASS) {               /* in BASS the octave keys move the bass */
         bass_oct = (int8_t)clamp(bass_oct + oct, -1, 1);
         app_say("BASS OCTAVE", bass_oct > 0 ? "+1" : bass_oct < 0 ? "-1" : "0");
-    } else if (oct) {
+    } else if (oct && ot != E_PAD) app_say("OCT: LOOPS, PADS, BASS", "");      /* nothing moves from a page that does not show it */
+    else if (oct) {
         st.oct = (int8_t)clamp(st.oct + oct, -1, 1);
         cur_chord = -1;                                  /* what is sounding moves too */
         app_say("PADS OCTAVE", st.oct > 0 ? "+1" : st.oct < 0 ? "-1" : "0");
@@ -1583,7 +1590,7 @@ static SMALL void input_run(void)
     if (ui.page == PG_LFO) lit |= 1u << B_LFO;
     if (st.rec || pt_rec == 2 || ((rec_arm || pt_rec) && plat_ms() % 300u < 150u)) lit |= 1u << B_REC;
     if (ui.hold) lit |= 1u << B_ARP;
-    int8_t oct_lit = eng_stepping() ? (dru.bar ? 1 : -1) : ui.page == PG_BASS ? bass_oct : st.oct;       /* the octave keys show the page's own */
+    int8_t oct_lit = eng_stepping() ? (dru.bar ? 1 : -1) : ui.page == PG_BASS ? bass_oct : ui.page == PG_BREAK ? (int8_t)(VS(V_BREAK).tr / 12) : ui.page == PG_PAD ? st.oct : (int8_t)0;       /* the octave keys show the page's own */
     if (oct_lit < 0) lit |= 1u << B_OCTDN;
     if (oct_lit > 0) lit |= 1u << B_OCTUP;
     if (ui.page == PG_BREAK && (st.playing || brk_busy)) {                /* the break runs along the keys; the black ones the take holds */
@@ -1734,7 +1741,7 @@ int app_expect(const char *what, int *got)   /* the drums, for the tests */
 {
     if (!strcmp(what, "dr_pat")) *got = dr_pat;
     else if (!strcmp(what, "brk_busy")) *got = brk_busy; else if (!strcmp(what, "brk_auto")) *got = brk_auto(); else if (!strcmp(what, "brk_only")) *got = btk.only;
-    else if (!strcmp(what, "brk_tr")) *got = VS(V_BREAK).tr;
+    else if (!strcmp(what, "brk_tr")) *got = VS(V_BREAK).tr; else if (!strcmp(what, "pad_oct")) *got = st.oct; else if (!strcmp(what, "bass_oct")) *got = bass_oct; else if (!strcmp(what, "acc")) *got = acc;
     else if (!strcmp(what, "glue")) *got = glue; else if (!strcmp(what, "glue_db10")) *got = (int)(glue_gr * 10.0f); else if (!strcmp(what, "side")) *got = (int)(glue_sc * 100.0f + 0.5f);
     else if (!strcmp(what, "tails")) *got = (int)(lim_most[0] * 100.0f); else if (!strncmp(what, "solo_", 5)) { for (int i = 0; i < NT; i++) if (i != what[5] - 48) *CV[i] = 0; *got = 1; } else if (!strcmp(what, "tails_ok")) *got = lim_most[0] > 0.02f && lim_most[0] < 1.0f; else if (!strcmp(what, "mix_ok")) *got = lim_most[1] > 0.05f && lim_most[1] < 1.8f;
     else if (!strcmp(what, "dr_next")) *got = dr_next;

@@ -30,3 +30,39 @@ wait 800
 reboot
 wait 2500
 expect brk_tr 3
+# OCT on LOOPS: the loop, and nothing else. Past an octave it stays
+tap HOME
+tap HOME
+expect page 0
+turn K4 -3
+expect brk_tr 0
+tap OCT+
+expect brk_tr 12
+tap OCT+
+expect brk_tr 12
+tap OCT-
+tap OCT-
+expect brk_tr -12
+press SEL
+tap OCT+
+release SEL
+expect brk_tr 0
+expect pad_oct 0
+expect bass_oct 0
+expect acc 0
+# PADS' own, and BASS'
+tap HOME
+tap OCT+
+expect pad_oct 1
+expect brk_tr 0
+tap HOME
+tap OCT-
+expect bass_oct -1
+expect pad_oct 1
+# LIVE: nobody's
+tap HOME
+tap OCT-
+expect pad_oct 1
+expect bass_oct -1
+expect brk_tr 0
+expect leg_fit 0
