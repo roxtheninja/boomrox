@@ -16,7 +16,7 @@ key w4 down
 wait 100
 turn K2 1
 expect k4_len 9
-turn ALGORITHM 1
+turn ALGO 1
 expect k4_mode 1
 turn K1 4
 expect k4_start 4
@@ -73,7 +73,8 @@ key b3 up
 tap REC
 expect bt_hits 1
 expect bt_sl 6
-expect bt_cells >3
+# four sixteenths held, less what the snap waited
+expect bt_cells >2
 expect bt_cells <6
 expect bt_pads >3
 expect bt_pads <6

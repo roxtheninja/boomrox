@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
-"""The kits of DRUMS and the breaks of LOOPS, from the sketches of real_drums.py: every hit goes through its kit's bus on its own, at its level.
-usage: gen_drums.py LIBRARIES samples (writes samples/drums/*.wav, samples/drums/kits.json and samples/loops/*.wav; needs numpy, scipy, ffmpeg)"""
+"""The kits of DRUMS, from the sketches of real_drums.py: every hit goes through its kit's bus on its own, at its level.
+usage: gen_drums.py LIBRARIES samples (writes samples/drums/*.wav, samples/drums/kits.json; needs numpy, scipy, ffmpeg)"""
 from real_drums import *
 import json
 from scipy.io import wavfile
 KITS = [(3, "CLOUD"), (31, "DRY"), (32, "LAZY"), (33, "DEEP"), (34, "DUST"), (35, "BOSSA"), (36, "CLAPS"), (38, "FAT")]
 LEN = {"k": .34, "s": .24, "g": .09, "d": .11, "u": .10}      # seconds at most
-BREAKS = [("ollie", 88, 0, 0), ("kickflip", 94, 7, 1), ("manual", 78, 2, 1), ("boardslide", 90, 6, 1), ("nollie", 84, 5, 0), ("grind", 96, 1, 1), ("heelflip", 86, 4, 1), ("fakie", 72, 3, 0)]     # name, tempo, kit, which of its two bars
 def write(p, x, sr, peak=.95):
     y = S.resample_poly(x, sr, SR) if SR % sr else S.resample_poly(x, 1, SR//sr); m = np.abs(y).max(); y = y/m*peak
     p.parent.mkdir(parents=True, exist_ok=True); wavfile.write(p, sr, np.round(y*32767).astype(np.int16)); return m/peak, len(y)
@@ -39,9 +38,4 @@ for i, (k, name) in enumerate(KITS):
     J.append(K); print("%-6s" % name, K["swing"], K["late"], K["hit"], "%d B" % tot)
 hat = fade(hit(repitch(drum("hh_half_vl3_rr1", MIC), -2), .3, 24000, 12, 7500, .10, .05), most=.22); rd = fade(hit(repitch(drum("ride_ride_vl2_rr1", {"lofi": 1}), -2), .25, 24000, 12, 7000, .12, .22), most=.62)
 for n, x, l in (("hat", hat, .22), ("ride", rd, .2)): m, c = write(out/("drums/%s.wav" % n), x, 22050); tot += c//2; print(n, c//2)
-B = []
-for name, bpm, i, b in BREAKS:
-    x = bar(KITS[i][0], bpm, b); _, c = write(out/("loops/%s_%d.wav" % (name, bpm)), x, 10000); H, P = make(KITS[i][0])[:2]; kk = 0
-    for n, st, v in P(b): kk |= (n == "k") << st
-    f = lambda q: min([st for n, st, v in P(b) if n in q and st] or [2]); B.append({"name": name, "kicks": kk | kk << 16, "fill": [0, f("s"), f("gr") if any(n in "gr" for n, _, _ in P(b)) else 2]}); print("%-10s %d" % (name, c//2))
-(out/"drums/kits.json").write_text(json.dumps({"kits": J, "breaks": B}, indent=1)); print("drums %d B" % tot)
+(out/"drums/kits.json").write_text(json.dumps({"kits": J}, indent=1)); print("drums %d B" % tot)
