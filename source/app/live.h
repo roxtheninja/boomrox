@@ -126,7 +126,7 @@ static PLAT_RAM_CODE void live_gains(void)                             /* the mu
 static PLAT_RAM_CODE inline void live_meter(int i, float x)
 {
     x = fm_fabsf(x);
-    lv_pk[i] = x > lv_pk[i] ? x : lv_pk[i] * 0.9998f;
+    lv_pk[i] = x > lv_pk[i] ? x : lv_pk[i] * 0.9992f;
 }
 
 /* a build-up over the mix: a roll that doubles its speed, noise that rises, the lows drawn out; FULL is all of it, with the last

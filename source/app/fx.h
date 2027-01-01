@@ -46,10 +46,13 @@ static uint16_t fx_plan[NT];
 static struct { float g8, g16, gp, sw, pha, dpha; } fxt = {.g8 = 1.0f, .g16 = 1.0f, .gp = 1.0f, .pha = 0.55f};      /* the same for every track: worked out once a sample */
 
 #define FRAC(x) ((x) - (float)(int)(x))
-static inline __attribute__((always_inline)) float flush(float x) { return x > -1e-15f && x < 1e-15f ? 0.0f : x; }
+static inline __attribute__((always_inline)) float flush(float x) { fm_bits_t b; b.f = x; return (b.u & 0x7FFFFFFFu) < 0x26901D7Du ? 0.0f : x; }      /* under 1e-15, either sign: asked of its bits, once */
 static inline __attribute__((always_inline)) void wrap1(float *p, float d) { *p += d; if (*p >= 1.0f) *p -= 1.0f; }
 
 static float fx_dull;                        /* 0 .. 1: how many of the tracks have lost their highs to LOWPASS, TAPE STOP or SWEEP. What the output adds of its own would be heard then */
+static uint16_t fx_any;                       /* every track's plan */
+static uint8_t fx_dli[NT]; static uint32_t fx_dln;      /* the tracks that send to the delay */
+static float fx_frz, fx_rk;                   /* FREEZE and REVERB, the most of any track */
 static uint8_t fx_idle[NT];                  /* a track with nothing on it; looked at with the ramps */
 static PLAT_RAM_CODE void fx_ramp(void)
 {
@@ -58,7 +61,8 @@ static PLAT_RAM_CODE void fx_ramp(void)
     static float ph;                         /* the phaser's slow turn, a line from one look to the next */
     wrap1(&ph, 32.0f * 0.35f / SR);
     fxt.dpha = (0.55f + 0.38f * fm_sin_turns(ph) - fxt.pha) * (1.0f / 32.0f);
-    float dull = 0.0f;
+    float dull = 0.0f, frz = 0.0f, rk = 0.0f;
+    uint32_t all = 0, dn = 0;
     for (int i = 0; i < NT; i++) {
         uint32_t m = fx_mask[i] | (i == T_BREAK ? brk_fx : 0u);
         if (guard >= 3) m &= ~(FB(FX_PHASER) | FB(FX_SWEEP));      /* the guard's last steps: the dearest go, fading, before the sound can break */
@@ -120,19 +124,25 @@ static PLAT_RAM_CODE void fx_ramp(void)
             if (f & FP_HIGH) { k->hp = flush(k->hp); k->hp2 = flush(k->hp2); } else k->hp = k->hp2 = 0.0f;
             k->sw = flush(k->sw); k->sw2 = flush(k->sw2);
         }
+        if (!(f & FP_ROLL)) s->pos = 0;      /* ready for the next time */
+        if (!(f & FP_STOP)) { s->lag = 0.0f; s->vel = 1.0f; s->at = -1; }
+        all |= f;
+        if (fx_dl[i] != 0.0f) fx_dli[dn++] = (uint8_t)i;
+        if (g[FX_FREEZE] > frz) frz = g[FX_FREEZE];
+        if (g[FX_REVERB] > rk) rk = g[FX_REVERB];
         fx_plan[i] = (uint16_t)f;
         fx_idle[i] = !f;
         const float a = g[FX_LOWPASS] > g[FX_TAPESTOP] ? g[FX_LOWPASS] : g[FX_TAPESTOP], b = 0.7f * g[FX_SWEEP];
         dull += a > b ? a : b;
     }
+    fx_any = (uint16_t)all; fx_dln = dn; fx_frz = frz; fx_rk = rk;
     fx_dull += (dull * (1.0f / (float)NT) - fx_dull) * (dull > 0.0f ? 0.1f : 0.01f);
 }
 
 /* once a sample, before the tracks: the gates open on the first half, PUMP ducks on every beat and comes back, SWEEP closes and opens over a bar */
 static PLAT_RAM_CODE void fx_time(float t16)
 {
-    uint32_t any = 0;
-    for (int i = 0; i < NT; i++) any |= fx_plan[i];
+    const uint32_t any = fx_any;
     fxt.pha += fxt.dpha;
     if (any & FP_GATE) {
         const float f8 = FRAC(t16 * 0.5f), f16 = FRAC(t16), e = fm_clampf(FRAC(t16 * 0.25f) * 1.6f, 0.0f, 1.0f);
@@ -181,7 +191,6 @@ static PLAT_RAM_CODE void fx_run(int i, float *l, float *r, float spb, int two)
         x[0] = x[1] = rb_read(i, g[FX_REVERSE] > 0.5f ? (float)(s->pos + 1) : (float)(n - s->pos)) * e;
         s->pos++;
     } else {                                 /* always recorded, so that they already have sound behind them */
-        s->pos = 0;
         if (s->half ^= 1) s->keep = mono;
         else { fx_rb[i][s->rbw] = fx_s16((mono + s->keep) * 8000.0f); s->rbw = (s->rbw + 1) & (RB_N - 1); }
     }
@@ -191,8 +200,6 @@ static PLAT_RAM_CODE void fx_run(int i, float *l, float *r, float spb, int two)
         const float y = rb_read(i, s->lag + 2.0f - (float)s->half) *      /* (the record grows every other sample: in between, half a step on) */
                         fx_lim(s->vel * 6.0f, 0.0f, 1.0f);
         x[0] += g[FX_TAPESTOP] * (y - x[0]); x[1] += g[FX_TAPESTOP] * (y - x[1]);
-    } else {
-        s->lag = 0.0f; s->vel = 1.0f; s->at = -1;
     }
     if (f & FP_GATE) gate = (1.0f + g[FX_GATE8] * fxt.g8) * (1.0f + g[FX_GATE16] * fxt.g16) * (1.0f + g[FX_PUMP] * fxt.gp);
     for (int c = 0; c <= two; c++) {
@@ -255,7 +262,7 @@ static PLAT_RAM_CODE void fx_tape(int i, float *l, float *r)
 }
 
 /* the common case, a track with nothing on it, costs only the half-rate record that rolls and the rest read later */
-static PLAT_RAM_CODE void fx_process(int i, float *l, float *r, float spb)
+static inline __attribute__((always_inline)) void fx_process(int i, float *l, float *r, float spb)
 {
     fxs_t *s = &fxs[i];
     const float m = fm_fabsf(*l) + fm_fabsf(*r);
@@ -266,13 +273,24 @@ static PLAT_RAM_CODE void fx_process(int i, float *l, float *r, float spb)
         const float mono = 0.5f * (*l + *r);
         if (s->half ^= 1) s->keep = mono;
         else { fx_rb[i][s->rbw] = (int16_t)(clamp((int32_t)((mono + s->keep) * 8000.0f), -32767, 32767)); s->rbw = (s->rbw + 1) & (RB_N - 1); }
-        s->lag = 0.0f; s->vel = 1.0f; s->pos = 0; s->at = -1;
         return;
     }
     if (*l == *r) { if (s->same < 4096) s->same++; }      /* the same on both sides for longer than the filters remember: one is enough */
     else { if (s->same >= 4096) ram_copy(&s->c[1], &s->c[0], sizeof s->c[0]); s->same = 0; }
     if (fx_plan[i] == FP_STOP || ((fx_plan[i] & (FP_STOP | FP_ROLL)) == FP_STOP && s->vel <= 0.0f && fxg[i][FX_TAPESTOP] >= 1.0f)) {      /* alone, or standing still: silence goes through the others as silence */
         fx_tape(i, l, r);
+        return;
+    }
+    if (fx_plan[i] == FP_LOW) {              /* LOWPASS alone, often on every track at once: as in fx_run, without what it asks */
+        const float mono = 0.5f * (*l + *r), g = fxg[i][FX_LOWPASS];
+        if (s->half ^= 1) s->keep = mono;
+        else { fx_rb[i][s->rbw] = fx_s16((mono + s->keep) * 8000.0f); s->rbw = (s->rbw + 1) & (RB_N - 1); }
+        if (++s->cnt > 4) s->cnt = 0;
+        fxc_t *a = &s->c[0];
+        a->lp += (*l - a->lp) * 0.11f; a->lp2 += (a->lp - a->lp2) * 0.11f; *l += g * (a->lp2 - *l);
+        if (s->same >= 4096) { *r = *l; return; }
+        a++;
+        a->lp += (*r - a->lp) * 0.11f; a->lp2 += (a->lp - a->lp2) * 0.11f; *r += g * (a->lp2 - *r);
         return;
     }
     fx_run(i, l, r, spb, s->same < 4096);

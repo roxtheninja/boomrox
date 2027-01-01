@@ -420,35 +420,38 @@ static int16_t ap[2][2][601] PLAT_POOL;
 static int16_t echo[8192] PLAT_POOL;            /* one for two samples: 0.74 s, a dotted eighth at 61 BPM, and the dark repeats of a tape */
 static uint32_t ci[2][4], ai[2][2], ei;
 static float cs[2][4];
-static const uint16_t CL[2][4] = {{1116, 1277, 1422, 1617}, {1188, 1356, 1491, 1800}};
-static const uint16_t AL[2][2] = {{556, 225}, {600, 248}};
 
-static inline __attribute__((always_inline)) int16_t rv16(float x)
+/* all in the samples' own units, 1 = 8192: a power of two, so the sound is to the bit what it is with a scaling at every step, for less */
+static inline __attribute__((always_inline)) int16_t rv16(float x) { const int32_t v = (int32_t)x; return (int16_t)(v < -32767 ? -32767 : v > 32767 ? 32767 : v); }
+static inline __attribute__((always_inline)) float rv_comb(int16_t *b, uint32_t *at, float *s, uint32_t n, float x, float fb, float damp)
 {
-    int32_t v = (int32_t)(x * 8192.0f);
-    return (int16_t)(v < -32767 ? -32767 : v > 32767 ? 32767 : v);
+    const uint32_t i = *at;
+    const float v = (float)b[i], z = *s + (v - *s) * damp;
+    *s = z; b[i] = rv16(x + z * fb);
+    *at = i + 1u >= n ? 0u : i + 1u;
+    return v;
+}
+static inline __attribute__((always_inline)) float rv_all(int16_t *b, uint32_t *at, uint32_t n, float y)
+{
+    const uint32_t i = *at;
+    const float v = (float)b[i];
+    b[i] = rv16(y + v * 0.5f);
+    *at = i + 1u >= n ? 0u : i + 1u;
+    return v - y * 0.5f;
+}
+static inline __attribute__((always_inline)) float rv_side(int c, float x, float fb, float damp, uint32_t c0, uint32_t c1, uint32_t c2, uint32_t c3, uint32_t a0, uint32_t a1)
+{
+    float y = rv_comb(comb[c][0], &ci[c][0], &cs[c][0], c0, x, fb, damp);
+    y += rv_comb(comb[c][1], &ci[c][1], &cs[c][1], c1, x, fb, damp);
+    y += rv_comb(comb[c][2], &ci[c][2], &cs[c][2], c2, x, fb, damp);
+    y += rv_comb(comb[c][3], &ci[c][3], &cs[c][3], c3, x, fb, damp);
+    return rv_all(ap[c][1], &ai[c][1], a1, rv_all(ap[c][0], &ai[c][0], a0, y * 0.25f)) * (1.0f / 8192.0f);
 }
 /* both sides in one call, from RAM: out of the way of the flash cache's misses */
 static PLAT_RAM_CODE void reverb(float xl, float xr, float fb, float damp, float *out)
 {
-    for (int c = 0; c < 2; c++) {
-        float x = c ? xr : xl, y = 0.0f;
-        for (int k = 0; k < 4; k++) {
-            float v = FROM16(comb[c][k][ci[c][k]]);
-            cs[c][k] += (v - cs[c][k]) * damp;
-            comb[c][k][ci[c][k]] = rv16(x + cs[c][k] * fb);
-            if (++ci[c][k] >= CL[c][k]) ci[c][k] = 0;
-            y += v;
-        }
-        y *= 0.25f;
-        for (int k = 0; k < 2; k++) {
-            float v = FROM16(ap[c][k][ai[c][k]]);
-            ap[c][k][ai[c][k]] = rv16(y + v * 0.5f);
-            y = v - y * 0.5f;
-            if (++ai[c][k] >= AL[c][k]) ai[c][k] = 0;
-        }
-        out[c] = y;
-    }
+    out[0] = rv_side(0, xl * 8192.0f, fb, damp, 1116, 1277, 1422, 1617, 556, 225);
+    out[1] = rv_side(1, xr * 8192.0f, fb, damp, 1188, 1356, 1491, 1800, 600, 248);
 }
 
 #include "mod.h"
@@ -1156,7 +1159,7 @@ static PLAT_RAM_CODE void engine_frame(float *outl, float *outr)
         if (look || !dj_rest[i]) dj_process(i, ch[i][0], ch[i][1]);
     }
 
-    live_meter(LM_BREAK, bl); live_meter(LM_PAD, pl); live_meter(LM_BASS, ql); live_meter(LM_DRUM, gl); live_meter(LM_FX, sl); live_meter(LM_LAY, lyr[0] * 2.0f);
+    if (!(slow & 3u)) { live_meter(LM_BREAK, bl); live_meter(LM_PAD, pl); live_meter(LM_BASS, ql); live_meter(LM_DRUM, gl); live_meter(LM_FX, sl); live_meter(LM_LAY, lyr[0] * 2.0f); }
     if (ly.wet > 0.0f) {                     /* effects on them: the reverb and the echo get what comes out, not what went in */
         const float dry = 1.0f - ly.wet, a = ly.wet * ly.arv, m = ly.wet * ly.aec * 0.5f;
         lyr[2] = lyr[2] * dry + lyr[0] * a; lyr[3] = lyr[3] * dry + lyr[1] * a; lyr[4] = lyr[4] * dry + (lyr[0] + lyr[1]) * m;
@@ -1177,7 +1180,7 @@ static PLAT_RAM_CODE void engine_frame(float *outl, float *outr)
     const uint32_t dly = (uint32_t)eh, ep = ei >> 1;
     const float e0 = FROM16(echo[(ep - dly) & 8191u]), e = e0 + (FROM16(echo[(ep - dly - 1u) & 8191u]) - e0) * (eh - (float)dly);
     float in = 0.0f;
-    for (int i = 0; i < NT; i++) in += 0.5f * (*sd[i][0] + *sd[i][1]) * fx_dl[i];
+    for (uint32_t k = 0; k < fx_dln; k++) { const int i = fx_dli[k]; in += 0.5f * (*sd[i][0] + *sd[i][1]) * fx_dl[i]; }
     if (lv_echo) in += (float)lv_echo * 0.0035f * (bl + br + pl + pr + dhl + dhr) * lv_cg;      /* the whole but the lows */
     in += lyr[4] + (topl + topr) * 0.32f;
     ein = 0.5f * ein + 0.5f * (in + e * 0.5f);              /* so that nothing above 5 kHz folds back */
@@ -1185,11 +1188,7 @@ static PLAT_RAM_CODE void engine_frame(float *outl, float *outr)
     ei++;
 
     /* reverb; FREEZE holds the tail and lets nothing new in from the frozen part */
-    float frz = 0.0f, rk = 0.0f;
-    for (int i = 0; i < NT; i++) {
-        if (fxg[i][FX_FREEZE] > frz) frz = fxg[i][FX_FREEZE];
-        if (fxg[i][FX_REVERB] > rk) rk = fxg[i][FX_REVERB];
-    }
+    const float frz = fx_frz, rk = fx_rk;    /* (the most of any track: they move with the ramps, and are looked for there) */
     float fb = 0.70f + 0.0026f * (float)st.space, wet = 0.012f * (float)st.space, damp = 0.75f;
     if (wet < 0.5f * rk) wet = 0.5f * rk;
     if (wet < 0.6f * frz) wet = 0.6f * frz;
@@ -1197,14 +1196,16 @@ static PLAT_RAM_CODE void engine_frame(float *outl, float *outr)
     damp += (1.0f - damp) * frz;
     static uint32_t caught[NT];              /* FREEZE first takes in two sixteenths, loud, then closes */
     static float send[NT];
-    if (!(slow & 7u)) for (int i = 0; i < NT; i++) {
+    static uint8_t sdi[NT]; static uint32_t sdn;      /* the tracks that send something */
+    if (!(slow & 7u)) { sdn = 0; for (int i = 0; i < NT; i++) {
         send[i] = i == T_BREAK ? 0.08f * fx_rv[i] + 0.3f * fxg[i][FX_REVERB] : fx_rv[i];
         if (!(fx_mask[i] & 1u << FX_FREEZE)) caught[i] = 0;
         else if (caught[i] < (uint32_t)(2.0f * spb)) { caught[i] += 8u; if (send[i] < 0.4f) send[i] = 0.4f; }
         else send[i] *= 1.0f - fxg[i][FX_FREEZE];
-    }
+        if (send[i] != 0.0f) sdi[sdn++] = (uint8_t)i;
+    } }
     float rl = 0.0f, rr = 0.0f;
-    for (int i = 0; i < NT; i++) rl += *sd[i][0] * send[i], rr += *sd[i][1] * send[i];
+    for (uint32_t k = 0; k < sdn; k++) { const int i = sdi[k]; rl += *sd[i][0] * send[i]; rr += *sd[i][1] * send[i]; }
     { const float open = 1.0f - fxg[T_LAY][FX_FREEZE]; rl += lyr[2] * open; rr += lyr[3] * open; }
     float wet2[2];
     reverb(rl, rr, fb, damp, wet2);

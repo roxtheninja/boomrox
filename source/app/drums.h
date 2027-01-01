@@ -197,10 +197,8 @@ static PLAT_RAM_CODE void drums_frame(float spb, float *kick, float *l, float *r
     int any = 0;
     static uint32_t look;
     const int hits = !(look++ & 7u);         /* (a drum under the fingers: within a third of a millisecond) */
-    for (int t = 0; t < NDR; t++) {
-        if (hits && dr_hit[t]) { dr_trigger(t, t, dr_hit[t] > 1); dr_hit[t] = 0; }
-        any |= dv[t].on;
-    }
+    if (hits) for (int t = 0; t < NDR; t++) if (dr_hit[t]) { dr_trigger(t, t, dr_hit[t] > 1); dr_hit[t] = 0; }
+    for (int t = 0; t < NDR; t++) any |= dv[t].on;
     any |= dv[DR_XROLL].on | dv[DR_XCRASH].on;
     if (!any) return;
     static const float PAN[NDR] = {0.0f, 0.0f, 0.12f, 0.18f, 0.18f, -0.30f, -0.22f, -0.15f};
