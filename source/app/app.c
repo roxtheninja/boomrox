@@ -10,6 +10,7 @@
 #include "ramath.h"
 #include "engine.h"
 /* the flash's own again */
+#undef clamp
 #undef fm_fabsf
 #undef fm_minf
 #undef fm_maxf
@@ -205,8 +206,8 @@ static PLAT_RAM_CODE void render_ram(int32_t *lr, uint32_t n, uint32_t master_q1
             l = (pl + nl) * 0.5f; r = (pr + nr) * 0.5f;
             pl = nl; pr = nr;
         }
-        lr[2 * i] = clamp((int32_t)l, -8388607, 8388607);
-        lr[2 * i + 1] = clamp((int32_t)r, -8388607, 8388607);
+        lr[2 * i] = rm_clamp((int32_t)l, -8388607, 8388607);
+        lr[2 * i + 1] = rm_clamp((int32_t)r, -8388607, 8388607);
     }
 }
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)

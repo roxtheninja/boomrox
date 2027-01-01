@@ -5,7 +5,12 @@
 /* All that runs for every sample runs from RAM: together it is bigger than the flash's instruction cache, and with the song going the FM-1 spent more time
  * fetching it, again and again, than working it out (0.4.0: 51 % stopped, 160 % playing). RAM code calls only RAM code: these two stand for memset and memcpy */
 static PLAT_RAM_CODE void ram_zero(void *p, uint32_t n) { uint8_t *b = p; uint32_t *w = p; if (!((uintptr_t)p & 3u)) { for (; n >= 4u; n -= 4u) *w++ = 0; b = (uint8_t *)w; } while (n--) *b++ = 0; }
-static PLAT_RAM_CODE void ram_copy(void *to, const void *from, uint32_t n) { uint8_t *a = to; const uint8_t *b = from; while (n--) *a++ = *b++; }
+static PLAT_RAM_CODE void ram_copy(void *to, const void *from, uint32_t n) {
+    uint8_t *a = to; const uint8_t *b = from;
+    /* (the empty asm keeps the compiler from making this loop a call to memcpy, in the flash) */
+    if (!(((uintptr_t)a | (uintptr_t)b) & 3u)) for (; n >= 4u; n -= 4u) { *(uint32_t *)(void *)a = *(const uint32_t *)(const void *)b; a += 4; b += 4; __asm__ volatile("" ::: "memory"); }
+    while (n--) { *a++ = *b++; __asm__ volatile("" ::: "memory"); }
+}
 
 #define SR 22050.0f
 #define NSTEPS 8                                 /* two bars each: 16 bars */

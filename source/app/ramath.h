@@ -149,6 +149,8 @@ static PLAT_RAM_CODE float rm_sqrtf(float x)
     return x * y;
 }
 static inline __attribute__((always_inline)) float rm_flush(float x) { return rm_fabsf(x) < 1e-20f ? 0.0f : x; }
+static inline __attribute__((always_inline)) int32_t rm_clamp(int32_t v, int32_t lo, int32_t hi) { return v < lo ? lo : v > hi ? hi : v; }
+#define clamp rm_clamp
 #define fm_fabsf rm_fabsf
 #define fm_minf rm_minf
 #define fm_maxf rm_maxf
