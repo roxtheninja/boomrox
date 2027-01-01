@@ -36,7 +36,7 @@ static void bt_cell(btk_t *t, uint32_t p, uint16_t keep, uint16_t put) { t->c[p]
  * the right place, and the two cross in ten milliseconds. hard: it goes exactly there (1: with the same crossing; 2: at once) */
 #define BH_X 220
 #define BH_L 40                                  /* what is compared: every third sample of so many */
-static float brk_head(float tgt, float r, float fit, int dir, int hard)      /* fit: how fast tgt goes */
+static PLAT_RAM_CODE float brk_head(float tgt, float r, float fit, int dir, int hard)      /* fit: how fast tgt goes */
 {
     static float p, q; static int32_t left; static float qr;
     const float len = (float)brk_len;

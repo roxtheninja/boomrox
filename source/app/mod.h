@@ -44,7 +44,7 @@ static void mod_tick(float spb)                          /* every 32 samples */
         mb[i].k_to = m[LF_SWEEP] ? fm_clampf(0.9f * fm_exp2f(-(float)m[LF_SWEEP] * 0.055f * (0.5f + 0.5f * s)), 0.01f, 0.9f) : 1.0f;
     }
 }
-static void mod_run(int i, float *l, float *r)
+static PLAT_RAM_CODE void mod_run(int i, float *l, float *r)
 {
     if (mb[i].rest) return;
     mb[i].amp += (mb[i].amp_to - mb[i].amp) * 0.02f;

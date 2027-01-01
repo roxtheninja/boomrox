@@ -8,6 +8,14 @@
 #endif
 #include "fastmath.h"
 #include "engine.h"
+/* from the flash, what is in RAM is out of a plain call's reach */
+#define sc_semi(...) PLAT_FAR(sc_semi)(__VA_ARGS__)
+#define sc_deg(...) PLAT_FAR(sc_deg)(__VA_ARGS__)
+#define scale_note(...) PLAT_FAR(scale_note)(__VA_ARGS__)
+#define ch_notes(...) PLAT_FAR(ch_notes)(__VA_ARGS__)
+#define loop_pos(...) PLAT_FAR(loop_pos)(__VA_ARGS__)
+#define scene_enter(...) PLAT_FAR(scene_enter)(__VA_ARGS__)
+#define shot_voice(...) PLAT_FAR(shot_voice)(__VA_ARGS__)
 #include "legend.h"
 /* here the sequences are the ones in hand (they sound from the next bar), not the ones that sound */
 #undef btk
@@ -158,14 +166,12 @@ static inline float top(float x)
     const float o = a - 6700000.0f, y = 6700000.0f + o * 1680000.0f / (o + 1680000.0f);
     return x < 0.0f ? -y : y;
 }
-void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
+static PLAT_RAM_CODE void render_ram(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
-    ck_block();
     static float pl, pr;
     static uint32_t half;
     const float full = (float)master_q12 / 4096.0f * 16000000.0f, low = full > 9600000.0f ? 9600000.0f : full;      /* low: with MASTER high and only lows left (LOWPASS, TAPE STOP), a step down, so that they are not bent */
     static float g;
-    const uint32_t t0 = plat_ticks24();
     for (uint32_t i = 0; i < n; i++) {
         float l = pl, r = pr;
         if ((half ^= 1u)) {                    /* one sample computed out of two: interpolated */
@@ -179,6 +185,12 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         lr[2 * i] = clamp((int32_t)l, -8388607, 8388607);
         lr[2 * i + 1] = clamp((int32_t)r, -8388607, 8388607);
     }
+}
+void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
+{
+    const uint32_t t0 = plat_ticks24();
+    ck_block();
+    PLAT_FAR(render_ram)(lr, n, master_q12);
     guard_step(plat_ticks24() - t0, n);
 }
 

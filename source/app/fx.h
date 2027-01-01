@@ -272,8 +272,8 @@ static void fx_process(int i, float *l, float *r, float spb)
     if (*l == *r) { if (s->same < 4096) s->same++; }      /* the same on both sides for longer than the filters remember: one is enough */
     else { if (s->same >= 4096) s->c[1] = s->c[0]; s->same = 0; }
     if (fx_plan[i] == FP_STOP || ((fx_plan[i] & (FP_STOP | FP_ROLL)) == FP_STOP && s->vel <= 0.0f && fxg[i][FX_TAPESTOP] >= 1.0f)) {      /* alone, or standing still: silence goes through the others as silence */
-        PLAT_FAR(fx_tape)(i, l, r);
+        fx_tape(i, l, r);
         return;
     }
-    PLAT_FAR(fx_run)(i, l, r, spb, s->same < 4096);
+    fx_run(i, l, r, spb, s->same < 4096);
 }

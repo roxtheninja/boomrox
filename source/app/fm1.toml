@@ -10,6 +10,7 @@ companion = true
 midi_stamp = true                 # the clock that comes is timed where it lands
 font_trim = true                  # the platform's own lettering, packed: the same pixels, 30 KB less
 font_pack = true
+ram_layout = "packed"             # one budget for the RAM: the sound's code runs from it (engine.h)
 app_end = 0xDC000                 # up to the saves: 880,572 B for app.bin instead of 581,564
 gen = ["tools/samples.py {gen}/samples.h"]
 tagline = "boombap and lofi, live"

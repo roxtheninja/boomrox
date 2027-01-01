@@ -98,14 +98,14 @@ static uint32_t dr_nz = 88172645u;           /* the build-ups' noise */
 
 static float dr_k(float tau) { return fm_expf(-1.0f / (tau * SR)); }                 /* a decay to 1/e in tau seconds */
 
-static void dr_trigger(int slot, int t, int accent)     /* the voice to use, and the track whose sound it has */
+static PLAT_RAM_CODE void dr_trigger(int slot, int t, int accent)     /* the voice to use, and the track whose sound it has */
 {
     dvoice_t *v = &dv[slot];
     const int kit = dset[t].kit % NKIT;
     const float tu = fm_exp2f(((float)dset[t].tune + (float)edr[ED_TUNE] - 100.0f) / 50.0f + (slot == t ? (float)VS(V_DRUM).tr / 12.0f : 0.0f)), de = fm_exp2f(((float)dset[t].dec + (float)edr[ED_DEC] - 100.0f) / 25.0f);   /* an octave, two octaves of time either way */
     const float l = (float)dset[t].lvl * 0.01f;
     const float was = v->on ? v->o : 0.0f;
-    *v = (dvoice_t){0}; v->res = was;
+    ram_zero(v, sizeof *v); v->res = was;
     v->g = l * l * 1.5f * (accent ? 1.0f : 0.62f);
     v->a = v->b = 1.0f;
     if (t == DR_TM) {
@@ -128,7 +128,7 @@ static void dr_trigger(int slot, int t, int accent)     /* the voice to use, and
     if (slot == t) dr_seen[t]++;
 }
 
-static float dr_voice(int slot)
+static PLAT_RAM_CODE float dr_voice(int slot)
 {
     dvoice_t *v = &dv[slot];
     float x;

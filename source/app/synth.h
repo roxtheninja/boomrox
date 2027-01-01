@@ -113,7 +113,7 @@ static void mt_strike(int vi)
     if (busy >= most && low >= 0) { hit[low].ka = 0.6f; hit[low].sus = 0.0f; }      /* full: the faintest one leaves, in a few milliseconds */
     if (k < 0) return;
     hit_t *h = &hit[k];
-    memset(h, 0, sizeof *h);
+    ram_zero(h, sizeof *h);
     int32_t nt = v->nt + v->d.semi + 12 * st.oct + v->d.up;
     while (nt > 88) nt -= 12;
     const float hz = 440.0f * fm_exp2f(((float)nt - 69.0f + v->d.cent) * (1.0f / 12.0f)), u = 1.0f / SR;
@@ -160,7 +160,7 @@ static void top_hit(int set, int32_t nt, float amp, float pan)
     for (int i = 0; i < HIT_N; i++) { if (hit[i].on) busy++; else if (k < 0) k = i; }
     if (k < 0 || busy >= (guard >= 2 ? HIT_N / 2 : HIT_N - 1)) return;      /* the pad goes first */
     hit_t *h = &hit[k];
-    memset(h, 0, sizeof *h);
+    ram_zero(h, sizeof *h);
     int z = TFIRST[set];
     while (z + 1 < TFIRST[set + 1] && nt * 2 > TONE[z].nt + TONE[z + 1].nt) z++;
     h->d = TONE[z].d; h->n = TONE[z].n; h->st = fm_clampf(440.0f * fm_exp2f((float)(nt - 69) * (1.0f / 12.0f)) * TONE[z].st, 0.0f, 3.0f);

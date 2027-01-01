@@ -2,6 +2,10 @@
 /* The audio engine (MemCard's, as ROXDRUM left it): sliced loops, struck metal, scenes, reverb. Computes at 22050 Hz, outputs at 44100 Hz. */
 #include "fastmath.h"
 #include "samples.h"
+/* All that runs for every sample runs from RAM: together it is bigger than the flash's instruction cache, and with the song going the FM-1 spent more time
+ * fetching it, again and again, than working it out (0.4.0: 51 % stopped, 160 % playing). RAM code calls only RAM code: these two stand for memset and memcpy */
+static PLAT_RAM_CODE void ram_zero(void *p, uint32_t n) { uint8_t *b = p; uint32_t *w = p; if (!((uintptr_t)p & 3u)) { for (; n >= 4u; n -= 4u) *w++ = 0; b = (uint8_t *)w; } while (n--) *b++ = 0; }
+static PLAT_RAM_CODE void ram_copy(void *to, const void *from, uint32_t n) { uint8_t *a = to; const uint8_t *b = from; while (n--) *a++ = *b++; }
 
 #define SR 22050.0f
 #define NSTEPS 8                                 /* two bars each: 16 bars */
@@ -137,7 +141,7 @@ static volatile uint8_t shot_again;              /* it starts again, instead of 
 static volatile uint8_t loop_bars = 16;          /* the length in use; the loop starts where the take began (loop_org) */
 static volatile int32_t loop_org;
 #define LOOPLEN ((int32_t)loop_bars * 16)
-static int32_t loop_pos(void) { int32_t p = ((int32_t)(uint32_t)(song >> 32) - loop_org) % LOOPLEN; return p < 0 ? p + LOOPLEN : p; }
+static PLAT_RAM_CODE int32_t loop_pos(void) { int32_t p = ((int32_t)(uint32_t)(song >> 32) - loop_org) % LOOPLEN; return p < 0 ? p + LOOPLEN : p; }
 #define NLAY 2                                   /* chords recorded with different pads sound together: two layers a row */
 static struct { int8_t slice, shot, tr; int16_t chord[NLAY]; uint8_t pad[NLAY]; } loop[NLOOP];    /* a chord keeps the pad it was played with */
 static volatile uint32_t loop_n;         /* events written since the last clear: 0 = empty */
@@ -208,7 +212,7 @@ static int brk_whole(void)                   /* for the tests: the break in memo
 #endif
 
 
-static void scene_enter(uint32_t i, int now)
+static PLAT_RAM_CODE void scene_enter(uint32_t i, int now)
 {
     if (!brk_size(i)) i = 0;
     st.scn = st.scn_next = (uint8_t)i;
@@ -296,12 +300,12 @@ static const struct { const char *name; int8_t n[7]; } SCALES[NSCALE] = {
     {"MINOR", {0, 2, 3, 5, 7, 8, 10}}, {"PHRYGIAN", {0, 1, 3, 5, 7, 8, 10}}, {"DORIAN", {0, 2, 3, 5, 7, 9, 10}}, {"HARM MINOR", {0, 2, 3, 5, 7, 8, 11}},
     {"PHRYG DOM", {0, 1, 4, 5, 7, 8, 10}}, {"MAJOR", {0, 2, 4, 5, 7, 9, 11}}, {"MIXOLYDIAN", {0, 2, 4, 5, 7, 9, 10}}};
 static volatile uint8_t sc_type, sc_root;        /* sc_root: semitones over D, 0..11 */
-static int32_t sc_semi(int32_t deg)              /* a degree (below 0 too) in semitones from the root */
+static PLAT_RAM_CODE int32_t sc_semi(int32_t deg)              /* a degree (below 0 too) in semitones from the root */
 {
     int32_t o = deg >= 0 ? deg / 7 : -((6 - deg) / 7);
     return 12 * o + SCALES[sc_type].n[deg - 7 * o];
 }
-static int32_t sc_deg(int32_t semi)              /* the degree at, or just under, so many semitones */
+static PLAT_RAM_CODE int32_t sc_deg(int32_t semi)              /* the degree at, or just under, so many semitones */
 {
     int32_t o = semi >= 0 ? semi / 12 : -((11 - semi) / 12), r = semi - 12 * o, d = 6;
     while (d > 0 && SCALES[sc_type].n[d] > r) d--;
@@ -313,7 +317,7 @@ static int32_t sc_deg(int32_t semi)              /* the degree at, or just under
 #define CH_LOW (128 << 8)                    /* an octave down: the piano's first keys, under the root of some songs */
 #define IS_FREE(key) (((key) >> 8 & 31) >= CH_KEYS)      /* the fingers' own notes: of the scale (CH_FREE), or a piano's (CH_KEYS) */
 static int32_t ch_acc(int32_t key) { return (key & CH_SHARP ? 1 : key & CH_FLAT ? -1 : 0) - (key & CH_LOW ? 12 : 0); }
-static int32_t scale_note(int32_t deg) { return 50 + (sc_root > 6 ? sc_root - 12 : sc_root) + sc_semi(deg); }
+static PLAT_RAM_CODE int32_t scale_note(int32_t deg) { return 50 + (sc_root > 6 ? sc_root - 12 : sc_root) + sc_semi(deg); }
 
 static const struct { const char *name; uint8_t n; int8_t iv[5]; } CHTYPE[NCHTYPES] = {
     {"m7", 4, {0, 3, 7, 10}},      {"M7", 4, {0, 4, 7, 11}},
@@ -328,7 +332,7 @@ static const struct { const char *name; uint8_t n; int8_t iv[5]; } CHTYPE[NCHTYP
     {"SUS4", 4, {0, 5, 7, 11}},  {"6TH", 4, {0, 3, 7, 9}},      {"OPEN", 3, {0, 7, 11}},
     {"NOTE", 1, {0}},        {"CLUSTER", 3, {0, 1, 7}},
 };
-static int32_t ch_iv(int32_t deg, int32_t type, int32_t n)
+static PLAT_RAM_CODE int32_t ch_iv(int32_t deg, int32_t type, int32_t n)
 {
     static const uint8_t DIA[9][5] = {{0, 2, 4, 7}, {0, 2, 4, 6, 8}, {0, 2, 4, 8}, {0, 1, 4, 7}, {0, 3, 4, 7}, {0, 2, 4, 5}, {0, 4, 7}, {0, 7}, {0, 1, 4}};      /* degrees over the root */
     if (type == CH_SCALE || type >= NCHTYPES) return sc_semi(deg + 2 * n) - sc_semi(deg);
@@ -336,7 +340,7 @@ static int32_t ch_iv(int32_t deg, int32_t type, int32_t n)
     return CHTYPE[type].iv[n];
 }
 /* a chord's notes, semitones over its root. CH_FREE: the degrees held over the lowest, a bit each from 16 up; CH_KEYS: the semitones */
-static int ch_notes(int32_t key, int8_t *iv)
+static PLAT_RAM_CODE int ch_notes(int32_t key, int8_t *iv)
 {
     const int32_t deg = key & 255, type = key >> 8 & 31;
     if (type < CH_KEYS) { const int t = type < NCHTYPES ? type : CH_SCALE; for (int i = 0; i < CHTYPE[t].n; i++) iv[i] = (int8_t)ch_iv(deg, t, i); return CHTYPE[t].n; }
@@ -348,7 +352,7 @@ static int ch_notes(int32_t key, int8_t *iv)
 #include "dirt.h"
 static uint8_t mt_salt[NVER][PT_EV];             /* which throw of the dice each sound of the takes is on: MUTATE changes it */
 #include "synth.h"
-static void chord_on(int32_t key, uint8_t pad, int layer, int keep, uint32_t dice)    /* degree | type << 8; < 0 = release; the second layer adds to the first.
+static PLAT_RAM_CODE void chord_on(int32_t key, uint8_t pad, int layer, int keep, uint32_t dice)    /* degree | type << 8; < 0 = release; the second layer adds to the first.
                                               * keep: fingers that change one at a time, so the notes that stay are not struck again */
 {
     v_new = 1;
@@ -394,7 +398,7 @@ static void chord_on(int32_t key, uint8_t pad, int layer, int keep, uint32_t dic
             if (!vo[i].gate && vo[i].env < low) { low = vo[i].env; v = &vo[i]; }
         }
         if (!v) return;
-        memset(v, 0, sizeof *v);
+        ram_zero(v, sizeof *v);
         v->on = v->gate = 1; v->pn = pad; v->nt = (int8_t)note;
         v->d = mt_dice(pad, dice + (uint32_t)n * 13u, deg);
         v->seed = dice + (uint32_t)n * 13u; v->deg = deg;
@@ -443,7 +447,7 @@ static PLAT_RAM_CODE void reverb(float xl, float xr, float fb, float damp, float
 }
 
 #include "mod.h"
-static float brk_at(float p)
+static PLAT_RAM_CODE float brk_at(float p)
 {
     p += (float)brk_len - mod_wob[MB_BREAK];     /* the LFO's wobble: read a little behind, more and less */
     uint32_t len = brk_len, i = (uint32_t)p % len;
@@ -472,7 +476,7 @@ static rd_t piece(float start, float length, float x)
 }
 
 static float read_at(rd_t r) { return brk_at(r.pos) * r.gain; }
-static float read_way(float start, float length, float x, int back)   /* a piece, forwards or backwards */
+static PLAT_RAM_CODE float read_way(float start, float length, float x, int back)   /* a piece, forwards or backwards */
 {
     rd_t r = piece(start, length, x);
     if (back) r.pos = 2.0f * start + length - r.pos;
@@ -588,8 +592,8 @@ static const bnote_t BLINE[8][NBASSL - 1][12] = {
     },
 };
 #include "bass.h"
-static int32_t bs_in(int32_t m) { const int32_t r = 50 + (sc_root > 6 ? sc_root - 12 : sc_root); return r + sc_semi(sc_deg(m - r)); }
-static int32_t bs_tr(int32_t m, int32_t tr) { const int32_t r = 50 + (sc_root > 6 ? sc_root - 12 : sc_root), d = sc_deg(m - r); return tr ? m + sc_semi(d + tr) - sc_semi(d) : m; }     /* so many notes of the scale up or down */     /* the note, or the one under it, in the scale */
+static PLAT_RAM_CODE int32_t bs_in(int32_t m) { const int32_t r = 50 + (sc_root > 6 ? sc_root - 12 : sc_root); return r + sc_semi(sc_deg(m - r)); }
+static PLAT_RAM_CODE int32_t bs_tr(int32_t m, int32_t tr) { const int32_t r = 50 + (sc_root > 6 ? sc_root - 12 : sc_root), d = sc_deg(m - r); return tr ? m + sc_semi(d + tr) - sc_semi(d) : m; }     /* so many notes of the scale up or down */     /* the note, or the one under it, in the scale */
 static uint8_t bs_cut;                           /* a note struck: the step it would make is let go in three milliseconds */
 static float bass_voice(float spb)
 {
@@ -743,13 +747,13 @@ static struct { const uint8_t *d; uint32_t n; adpcm_t ad; float a, b, c, e, g, f
 static uint32_t sh_next;
 static float sh_res;
 #define SHOT_LOOP 64                             /* on st.shot: the REC loop asks, so it never stops a sound */
-static int shot_voice(int i)                     /* the voice sounding this one-shot, or -1 */
+static PLAT_RAM_CODE int shot_voice(int i)                     /* the voice sounding this one-shot, or -1 */
 {
     for (int k = 0; k < NSHOTV; k++)
         if (sh[k].d == SHOTS[i].d && sh[k].fade == 0.0f) return k;
     return -1;
 }
-static void shot_set(int i)                      /* the knobs, as they are now */
+static PLAT_RAM_CODE void shot_set(int i)                      /* the knobs, as they are now */
 {
     const volatile uint8_t *q = smpp[sh[i].i];
     sh[i].g = (float)q[SP_LEVEL] * (1.0f / 70.0f);
@@ -891,13 +895,13 @@ static volatile uint8_t rec_click;                       /* REC started the song
 static int32_t arm_bar = -1;                     /* the bar REC was pressed in; -1: not seen yet */
 static __typeof__(loop[0]) undo_loop[NLOOP];
 static uint32_t undo_n;
-static void rec_frame(void)
+static PLAT_RAM_CODE void rec_frame(void)
 {
     if (!rec_arm) return;
     int32_t bar = (int32_t)(uint32_t)(song >> 36);
     if (arm_bar < 0) arm_bar = bar;
     else if (bar != arm_bar) {
-        for (int i = 0; i < NLOOP; i++) undo_loop[i] = loop[i];
+        ram_copy(undo_loop, loop, sizeof undo_loop);
         undo_n = loop_n;
         undo_ok = 1;
         if (!loop_n) loop_org = (int32_t)(bar * 16);     /* an empty loop begins where this take does */
@@ -909,7 +913,7 @@ static void rec_frame(void)
 
 /* once a frame, while playing: write what is held, and play what the loop has on a new sixteenth. A one-shot goes
  * to the nearest sixteenth; chords and slices to the one they are held in. */
-static void loop_frame(void)
+static PLAT_RAM_CODE void loop_frame(void)
 {
     uint32_t i = (uint32_t)loop_pos();
     if (st.shot >= 0 && st.rec && (shot_again || shot_voice(st.shot) < 0)) {   /* a press that stops is not recorded */
@@ -960,7 +964,7 @@ static float free16;                         /* the effects' clock while stopped
 #include "lofi.h"
 #include "layers.h"
 
-static void engine_frame(float *outl, float *outr)
+static PLAT_RAM_CODE void engine_frame(float *outl, float *outr)
 {
     if (st.restart) { st.restart = 0; brk_fresh = 1; bs_skip = -1; song = ck_from; song_from = (uint32_t)(song >> 36); ck_from = 0; loop_org = 0; cur_chord = -1; pad_skip = PAD_NONE; loop_at = loop_skip = -1; }
     if (st.playing) { rec_frame(); loop_frame(); }
@@ -1074,7 +1078,7 @@ static void engine_frame(float *outl, float *outr)
         static uint32_t vt;
         if (!(vt++ & (MT_CTL - 1u)) || v_new) { if (v_new) vt = 1; v_new = 0; v_list(spb); }
         float two[4];
-        PLAT_FAR(v_sum)(two);
+        v_sum(two);
         pl = two[0]; pr = two[1]; topl = two[2]; topr = two[3];
     }
     for (int c = 0; c < 2; c++) vres[c] = flush(vres[c] * 0.98f);
@@ -1137,7 +1141,7 @@ static void engine_frame(float *outl, float *outr)
     {
         static uint32_t n;
         if (!(n++ & (LY_CTL - 1u))) ly_look(spb);
-        if (ly.on) PLAT_FAR(ly_sum)(lyr);
+        if (ly.on) ly_sum(lyr);
     }
     float *ch[NT][2] = {{&bl, &br}, {&pl, &pr}, {&ql, &qr}, {&sl, &sr}, {&gl, &gr}, {&lyr[0], &lyr[1]}};
     for (int i = 0; i < NT; i++) {
@@ -1198,7 +1202,7 @@ static void engine_frame(float *outl, float *outr)
     for (int i = 0; i < NT; i++) rl += *sd[i][0] * send[i], rr += *sd[i][1] * send[i];
     { const float open = 1.0f - fxg[T_LAY][FX_FREEZE]; rl += lyr[2] * open; rr += lyr[3] * open; }
     float wet2[2];
-    PLAT_FAR(reverb)(rl, rr, fb, damp, wet2);
+    reverb(rl, rr, fb, damp, wet2);
     float wl = wet2[0], wr = wet2[1];
     float cg = 0.0f, cl = 0.0f, cr = 0.0f;
     for (int i = 0; i < NT && (FX_KEEP >> FX_CYMBAL & 1u); i++) if (fxg[i][FX_CYMBAL] > cg) cg = fxg[i][FX_CYMBAL];
