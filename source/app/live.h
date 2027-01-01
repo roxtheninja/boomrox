@@ -19,13 +19,13 @@ static volatile uint8_t bd_boom;                          /* how many have dropp
 static uint8_t bd_len, bd_done;
 static int32_t bd_seen;
 
-static void live_stop(void) { bd_req = bd_on = 0; bd_p = 0.0f; lv_cut = 0; }
+static PLAT_RAM_CODE void live_stop(void) { bd_req = bd_on = 0; bd_p = 0.0f; lv_cut = 0; }
 static void live_init(void)
 {
     live_stop();
     lv_mute = lv_wait = lv_dwait = 0; lv_filt = 50; lv_echo = 0; shot_vol = 50; main_vol = 70; glue = GLUE_DEF;
 }
-static void live_bar(void)                               /* a bar line has gone by */
+static PLAT_RAM_CODE void live_bar(void)                               /* a bar line has gone by */
 {
     for (int e = 0; e < NVE; e++) ver[e] = ver_next[e];
     if (lv_wait) { lv_mute = (uint8_t)((lv_mute & ~lv_wait) | (lv_next & lv_wait)); lv_wait = 0; }
@@ -39,7 +39,7 @@ static void live_bar(void)                               /* a bar line has gone 
 }
 
 typedef struct { float z[2][2], pos, k; uint32_t n; } lfilt_t;
-static void lf_run(lfilt_t *f, float to, float *l, float *r)     /* the DJ filter: 50 off, below low-pass, above high-pass */
+static PLAT_RAM_CODE void lf_run(lfilt_t *f, float to, float *l, float *r)     /* the DJ filter: 50 off, below low-pass, above high-pass */
 {
     f->pos += (to - f->pos) * 0.003f;
     if (f->pos > 49.5f && f->pos < 50.5f) { f->z[0][0] = f->z[0][1] = f->z[1][0] = f->z[1][1] = 0.0f; f->n = 0; return; }
@@ -65,7 +65,7 @@ static void lf_run(lfilt_t *f, float to, float *l, float *r)     /* the DJ filte
 #endif
 static float glue_bk = 1.0f, glue_bs = 1.0f;             /* what the break's own gain is, and the bass's */
 static volatile uint8_t lo_p[8];                         /* LOFI's knobs (lofi.h) */
-static inline float glue_side(float kick, float brk, float spb)
+static PLAT_RAM_CODE inline float glue_side(float kick, float brk, float spb)
 {
     static float env, lev, k = 0.999f, lo, be, pm;
     static uint32_t hold;
@@ -91,7 +91,7 @@ static inline float glue_side(float kick, float brk, float spb)
 /* GLUE: one gain for both sides and for everything, so that the parts move together. It hears the lows less than the rest, lets the
  * attacks through (12 ms), and comes back in two speeds: soon after a hit, slowly after a loud passage. The level it takes is given back.
  * Worked out every sixteen samples, and in between the gain goes in a straight line */
-static inline float glue_run(float l, float r)
+static PLAT_RAM_CODE inline float glue_run(float l, float r)
 {
     static float lo, sum, g = 1.0f, dg, fast, held, soft;
     static uint32_t n;
@@ -119,11 +119,11 @@ static inline float glue_run(float l, float r)
     return g;
 }
 
-static void live_gains(void)                             /* the mutes, without clicks */
+static PLAT_RAM_CODE void live_gains(void)                             /* the mutes, without clicks */
 {
     for (int i = 0; i < NLM; i++) lv_g[i] = flush(lv_g[i] + ((lv_mute >> i & 1u ? 0.0f : 1.0f) - lv_g[i]) * 0.0472f);      /* (every four samples) */
 }
-static inline void live_meter(int i, float x)
+static PLAT_RAM_CODE inline void live_meter(int i, float x)
 {
     x = fm_fabsf(x);
     lv_pk[i] = x > lv_pk[i] ? x : lv_pk[i] * 0.9998f;
@@ -131,7 +131,7 @@ static inline void live_meter(int i, float x)
 
 /* a build-up over the mix: a roll that doubles its speed, noise that rises, the lows drawn out; FULL is all of it, with the last
  * beat silent before the drop. It goes on whatever is muted */
-static float live_build(float *l, float *r)
+static PLAT_RAM_CODE float live_build(float *l, float *r)
 {
     static float hz[2][2], hk, nl, nk;
     static uint32_t tick;

@@ -167,7 +167,7 @@ static volatile float brk_rate = 1.0f;           /* its samples to one of ours: 
 
 /* the break is decoded a few samples per frame, well ahead of the playhead: no stall on a scene change */
 static struct { const uint8_t *d; adpcm_t a; volatile uint32_t k, n; } ld;
-static void brk_decode(uint32_t count)
+static inline __attribute__((always_inline)) void brk_decode(uint32_t count)
 {
     while (count-- && ld.k < ld.n) brk_pcm[ld.k++] = (int16_t)ad_next(&ld.a, ld.d);
 }
@@ -316,7 +316,7 @@ static PLAT_RAM_CODE int32_t sc_deg(int32_t semi)              /* the degree at,
 #define CH_FLAT (64 << 8)
 #define CH_LOW (128 << 8)                    /* an octave down: the piano's first keys, under the root of some songs */
 #define IS_FREE(key) (((key) >> 8 & 31) >= CH_KEYS)      /* the fingers' own notes: of the scale (CH_FREE), or a piano's (CH_KEYS) */
-static int32_t ch_acc(int32_t key) { return (key & CH_SHARP ? 1 : key & CH_FLAT ? -1 : 0) - (key & CH_LOW ? 12 : 0); }
+static inline __attribute__((always_inline)) int32_t ch_acc(int32_t key) { return (key & CH_SHARP ? 1 : key & CH_FLAT ? -1 : 0) - (key & CH_LOW ? 12 : 0); }
 static PLAT_RAM_CODE int32_t scale_note(int32_t deg) { return 50 + (sc_root > 6 ? sc_root - 12 : sc_root) + sc_semi(deg); }
 
 static const struct { const char *name; uint8_t n; int8_t iv[5]; } CHTYPE[NCHTYPES] = {
@@ -463,7 +463,7 @@ typedef struct { float pos, gain; } rd_t;
 /* x samples into a piece of "length" samples that starts at "start". The break always plays at its own speed, so
  * the tempo never changes the pitch: a slower tempo leaves a gap, filled by rocking on the piece's end while it
  * fades; a faster one cuts the piece short. */
-static rd_t piece(float start, float length, float x)
+static PLAT_RAM_CODE rd_t piece(float start, float length, float x)
 {
     rd_t r = {start + x, 1.0f};
     if (x >= length) {
@@ -475,7 +475,7 @@ static rd_t piece(float start, float length, float x)
     return r;
 }
 
-static float read_at(rd_t r) { return brk_at(r.pos) * r.gain; }
+static PLAT_RAM_CODE float read_at(rd_t r) { return brk_at(r.pos) * r.gain; }
 static PLAT_RAM_CODE float read_way(float start, float length, float x, int back)   /* a piece, forwards or backwards */
 {
     rd_t r = piece(start, length, x);
@@ -486,14 +486,14 @@ static PLAT_RAM_CODE float read_way(float start, float length, float x, int back
 /* ALGORITHM: eighths are taken from elsewhere in the loop; the higher the knob, the more often and from farther
  * away, and some play backwards. The first eighth of each bar stays */
 static uint32_t vary_seed = 0x2F6E2B1u;
-static uint32_t vary_rnd(void)
+static PLAT_RAM_CODE uint32_t vary_rnd(void)
 {
     vary_seed ^= vary_seed << 13; vary_seed ^= vary_seed >> 17; vary_seed ^= vary_seed << 5;
     return vary_seed;
 }
 static uint8_t vary_roll;                                     /* the eighth is a roll: 2 of sixteenths, 3 of thirty-seconds */
 static uint8_t vary_rev;                                      /* this sixteenth is read backwards */
-static uint32_t vary_pick(uint32_t step, uint32_t n16, uint32_t much)
+static PLAT_RAM_CODE uint32_t vary_pick(uint32_t step, uint32_t n16, uint32_t much)
 {
     static int32_t jump;                                      /* in sixteenths, held for the whole eighth */
     static uint8_t back;                                      /* so is the whole eighth */
@@ -595,7 +595,7 @@ static const bnote_t BLINE[8][NBASSL - 1][12] = {
 static PLAT_RAM_CODE int32_t bs_in(int32_t m) { const int32_t r = 50 + (sc_root > 6 ? sc_root - 12 : sc_root); return r + sc_semi(sc_deg(m - r)); }
 static PLAT_RAM_CODE int32_t bs_tr(int32_t m, int32_t tr) { const int32_t r = 50 + (sc_root > 6 ? sc_root - 12 : sc_root), d = sc_deg(m - r); return tr ? m + sc_semi(d + tr) - sc_semi(d) : m; }     /* so many notes of the scale up or down */     /* the note, or the one under it, in the scale */
 static uint8_t bs_cut;                           /* a note struck: the step it would make is let go in three milliseconds */
-static float bass_voice(float spb)
+static PLAT_RAM_CODE float bass_voice(float spb)
 {
     /* where each break has its kick, a bit a sixteenth; a user's break: the quarters */
     
@@ -720,7 +720,7 @@ static float bass_voice(float spb)
     } else x = bs_osc(binc, hit, acc);
     return x * env * sm_v[SM_BASS] * 0.0048f * (1.0f - 0.45f * fm_clampf(duck_env * 3.0f, 0.0f, 1.0f));
 }
-static float bass_frame(float spb)
+static PLAT_RAM_CODE float bass_frame(float spb)
 {
     static float last, res;
     static uint8_t was;
@@ -763,7 +763,7 @@ static PLAT_RAM_CODE void shot_set(int i)                      /* the knobs, as 
     sh[i].mode = f < 50 ? -1 : f > 50;
     if (sh[i].mode) { const float w = 6.2831853f * (f > 50 ? 60.0f * fm_exp2f((float)(f - 50) * 0.13f) : 150.0f * fm_exp2f((float)f * 0.105f)) / SR; sh[i].fk = w / (1.0f + w); }
 }
-static float shots_frame(void)
+static PLAT_RAM_CODE float shots_frame(void)
 {
     float out = 0.0f;
     if (st.shot >= 0) {                          /* by hand a second press stops it; the loop starts it again */
@@ -856,7 +856,7 @@ static void cymbal_frame(float spb, float gain, float *l, float *r)
 enum { EQ_LOW, EQ_MID, EQ_HIGH, NEQ };
 static volatile uint8_t eq_v[NT][NEQ] = {{50, 50, 50}, {50, 50, 50}, {50, 50, 50}, {50, 50, 50}, {50, 50, 50}, {50, 50, 50}};
 static uint8_t eq_rest[NT], dj_rest[NT];         /* flat and settled: nothing to work out, and not called but every 16 samples (engine_frame) */
-static void eq_process(int i, float *l, float *r)
+static PLAT_RAM_CODE void eq_process(int i, float *l, float *r)
 {
     uint8_t *const rest = eq_rest;
     if (rest[i]) {
@@ -931,7 +931,7 @@ static PLAT_RAM_CODE void loop_frame(void)
 }
 
 /* DJ filter, one knob: 50 off, down to 0 closes a low-pass (150 Hz), up to 100 opens a high-pass (4 kHz) */
-static void dj_process(int i, float *l, float *r)
+static PLAT_RAM_CODE void dj_process(int i, float *l, float *r)
 {
     static float z[NT][2][2], pos[NT] = {50.0f, 50.0f, 50.0f, 50.0f, 50.0f, 50.0f};
     uint8_t *const rest = dj_rest;

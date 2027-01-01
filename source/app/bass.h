@@ -47,20 +47,20 @@ static void bl_unpack(ptk_t *t, const bsv_t *o)
     t->x[0] = (uint8_t)(o->org % t->bars);
     for (int i = 0; i < PT_EV; i++) if ((o->e[i].nf & 63u) <= 48u) { t->e[i].at = o->e[i].at; t->e[i].len = o->e[i].len; t->e[i].key = (int32_t)(o->e[i].nf & 63u) | (int32_t)(o->e[i].nf >> 6) << 8; }
 }
-static inline float bs_blep(float t, float dt)
+static PLAT_RAM_CODE inline float bs_blep(float t, float dt)
 {
     if (t < dt) { float x = t / dt; return x + x - x * x - 1.0f; }
     if (t > 1.0f - dt) { float x = (t - 1.0f) / dt; return x * x + x + x + 1.0f; }
     return 0.0f;
 }
-static inline float bs_saw(float t, float dt) { return 2.0f * t - 1.0f - bs_blep(t, dt); }
+static PLAT_RAM_CODE inline float bs_saw(float t, float dt) { return 2.0f * t - 1.0f - bs_blep(t, dt); }
 
 /* All but SUB: a sine keeps the lows, always in the middle and always the same, and over it goes what gives the sound its name, in the mids,
  * where a kick leaves room and a small speaker hears it. CUTOFF, RESO, ENVEL and DECAY mean on each what they do to the ear: how open, how
  * sharp, how far the note opens it, how long that takes. hit: a new note (not a slide) */
 /* a sine from SYNTH's table, any x over -4 turns, a straight line between its places */
-static inline float bs_sin(float x) { const float p = x * (float)SN_N + 4.0f * (float)SN_N; const int k = (int)p; const float a = mt_sin[k & (SN_N - 1)]; return a + (mt_sin[(k + 1) & (SN_N - 1)] - a) * (p - (float)k); }
-static float bs_osc(float inc, int hit, int acc)
+static PLAT_RAM_CODE inline float bs_sin(float x) { const float p = x * (float)SN_N + 4.0f * (float)SN_N; const int k = (int)p; const float a = mt_sin[k & (SN_N - 1)]; return a + (mt_sin[(k + 1) & (SN_N - 1)] - a) * (p - (float)k); }
+static PLAT_RAM_CODE float bs_osc(float inc, int hit, int acc)
 {
     static float p1, p2, p3, sub, fe, a1, a2, a3, s1, s2, t1, t2, kd = 0.999f, amp = 0.8f, dep, dr = 1.0f, held, gl, body = 1.0f, kb = 1.0f;       /* body: a string that has been let go of, or a drum */
     static uint32_t tick, cnt;

@@ -53,9 +53,9 @@ static float lfo_pos, vib_mul = 1.0f;
 /* ---- the dice ---- */
 typedef struct { uint8_t div; int8_t semi, up; float r1, r2, bite, da, pan, vel, cent; } dice_t;
 static uint32_t mt_rs = 0x5EED1986u;             /* the hand's own luck: never the same */
-static uint32_t mt_rnd(void) { mt_rs ^= mt_rs << 13; mt_rs ^= mt_rs >> 17; mt_rs ^= mt_rs << 5; return mt_rs; }
-static float hs_u(uint32_t *h) { *h = *h * 1664525u + 1013904223u; uint32_t x = *h; x ^= x >> 15; x *= 0x2C1B3C6Du; x ^= x >> 13; return (float)(x >> 8) * (1.0f / 16777216.0f); }
-static dice_t mt_dice(uint32_t pad, uint32_t h, int32_t deg)      /* h: the sound's own number. The same one, the same sound */
+static PLAT_RAM_CODE uint32_t mt_rnd(void) { mt_rs ^= mt_rs << 13; mt_rs ^= mt_rs >> 17; mt_rs ^= mt_rs << 5; return mt_rs; }
+static PLAT_RAM_CODE float hs_u(uint32_t *h) { *h = *h * 1664525u + 1013904223u; uint32_t x = *h; x ^= x >> 15; x *= 0x2C1B3C6Du; x ^= x >> 13; return (float)(x >> 8) * (1.0f / 16777216.0f); }
+static PLAT_RAM_CODE dice_t mt_dice(uint32_t pad, uint32_t h, int32_t deg)      /* h: the sound's own number. The same one, the same sound */
 {
     static const uint8_t DG[4] = {2, 4, 7, 5};       /* degrees up: the note stays in the scale */
     const preset_t *p = &PRE[pad];
@@ -99,7 +99,7 @@ static void mt_init(void) { for (int i = 0; i < SN_N; i++) mt_sin[i] = fm_sin_tu
 static uint8_t v_new;                            /* the chord changed: look at once */
 static float att_mul = 1.0f, rel_mul = 1.0f;
 
-static void mt_strike(int vi)
+static PLAT_RAM_CODE void mt_strike(int vi)
 {
     voice_t *v = &vo[vi];
     const preset_t *p = &PRE[v->pn];
@@ -154,7 +154,7 @@ static const tstep_t TPS[4][10] = {
     {{4, 16, 55}, {7, 8, 45}, {14, 4, 40}, {20, 16, 55}, {22, 8, 50}, {27, 2, 45}},                                 /* the piano */
     {{2, 16, 60}, {8, 8, 45}, {18, 4, 50}, {21, 16, 60}, {29, 8, 40}}};                                             /* the vibraphone */
 static const struct { uint8_t set; int8_t oct; float gain; } TPV[4] = {{TS_STRUM, 0, 1.35f}, {TS_WURLI, 0, 0.62f}, {TS_PIANO, 12, 1.0f}, {TS_VIBES, 12, 0.9f}};
-static void top_hit(int set, int32_t nt, float amp, float pan)
+static PLAT_RAM_CODE void top_hit(int set, int32_t nt, float amp, float pan)
 {
     int k = -1, busy = 0;
     for (int i = 0; i < HIT_N; i++) { if (hit[i].on) busy++; else if (k < 0) k = i; }
@@ -166,7 +166,7 @@ static void top_hit(int set, int32_t nt, float amp, float pan)
     h->d = TONE[z].d; h->n = TONE[z].n; h->st = fm_clampf(440.0f * fm_exp2f((float)(nt - 69) * (1.0f / 12.0f)) * TONE[z].st, 0.0f, 3.0f);
     h->a = 1.0f; h->ka = 1.0f; h->amp = amp; h->l = 1.0f - pan; h->r = 1.0f + pan; h->top = 1; h->id = ~0u; h->on = 2;
 }
-static void top_look(float spb)
+static PLAT_RAM_CODE void top_look(float spb)
 {
     static uint32_t was = ~0u; static float t; static uint32_t of;
     int32_t c[6]; int n = 0; uint32_t id = 0; const preset_t *p = 0;
@@ -187,7 +187,7 @@ static void top_look(float spb)
                 top_hit(TPV[k].set, c[b % n] + (b >= n ? 12 : 0) + TPV[k].oct + 12 * st.oct, TPV[k].gain * (float)TPS[k][i].vel * 0.01f, (k ? -0.25f : 0.30f) + 0.06f * (float)b);
 }
 /* every MT_CTL samples: who is struck now, and how each hit moves until the next look */
-static void v_list(float spb)
+static PLAT_RAM_CODE void v_list(float spb)
 {
     for (int i = 0; i < NVOICES; i++) {
         voice_t *v = &vo[i];
@@ -255,5 +255,5 @@ static PLAT_RAM_CODE void v_sum(float *out)
     }
     out[0] = pl; out[1] = pr; out[2] = tl; out[3] = tr;
 }
-static void mt_quiet(void) { for (int i = 0; i < NVOICES; i++) vo[i].on = 0; for (int i = 0; i < HIT_N; i++) hit[i].on = 0; nact = 0; }
+static PLAT_RAM_CODE void mt_quiet(void) { for (int i = 0; i < NVOICES; i++) vo[i].on = 0; for (int i = 0; i < HIT_N; i++) hit[i].on = 0; nact = 0; }
 static void mt_hush(void) { for (int i = 0; i < HIT_N; i++) if (hit[i].on) hit[i].ka = 0.8f; }      /* STOP: in a few milliseconds, without a click */

@@ -14,22 +14,22 @@ static uint32_t brk_off;                         /* sixteenths added to the cloc
 /* how much of the break a key loops, in slices. The codes 1..8 are halves, as they were always saved */
 #define NKL 10                                    /* 0: a chop lasts what its key does; for the others, one slice */
 static const uint8_t KLO[NKL] = {0, 9, 10, 1, 2, 3, 4, 6, 8, 11};
-static float klen(uint8_t c) { return c == 9 ? 0.125f : c == 10 ? 0.25f : c == 11 ? 8.0f : (float)(c < 1 ? 2 : c > 8 ? 8 : c) * 0.5f; }
+static inline __attribute__((always_inline)) float klen(uint8_t c) { return c == 9 ? 0.125f : c == 10 ? 0.25f : c == 11 ? 8.0f : (float)(c < 1 ? 2 : c > 8 ? 8 : c) * 0.5f; }
 #define KDEC(k) ((k)->decay & 15u)               /* the decay's byte: its high half is where in the slice the loop starts, sixteenths of it */
 #define KSTART(k) ((k)->decay >> 4)
 #define KCHOP(s) (kset[s].mode == KM_CHOP)
 /* a loop of ours goes to the song's key by itself, the shortest way; PITCH is on top of that */
-static int brk_auto(void)
+static inline __attribute__((always_inline)) int brk_auto(void)
 {
     static const uint8_t MINOR[NSCALE] = {0, 5, 7, 0, 5, 9, 2};      /* from a scale's root to that of the minor with its notes, or nearly */
     return (sc_root + 2 + MINOR[sc_type] + 30 - BREAKS[st.scn].key) % 12 - 6;
 }
 
 /* where a key's chop begins: on a note of the loop (sketch/gen_cuts.py). A loop with fewer than sixteen of its own gives the last keys the first ones, an octave down */
-static int cut_low(int k) { return k >= (int)BREAKS[st.scn].ncut; }
-static float cut_at(int k) { return (float)((uint32_t)BREAKS[st.scn].cut[k & 15] * 2u % brk_len); }
+static PLAT_RAM_CODE int cut_low(int k) { return k >= (int)BREAKS[st.scn].ncut; }
+static PLAT_RAM_CODE float cut_at(int k) { return (float)((uint32_t)BREAKS[st.scn].cut[k & 15] * 2u % brk_len); }
 
-static void bt_cell(btk_t *t, uint32_t p, uint16_t keep, uint16_t put) { t->c[p] = (uint16_t)((t->c[p] & keep) | put); }
+static PLAT_RAM_CODE void bt_cell(btk_t *t, uint32_t p, uint16_t keep, uint16_t put) { t->c[p] = (uint16_t)((t->c[p] & keep) | put); }
 
 /* The loop at the song's tempo and at its own pitch. The head runs at the pitch's speed; where the song's time says it should be goes at another. While the two are close
  * nothing is done: that is the record as it is. When they have drifted apart it jumps to where the sound is most like what it was about to read, near
@@ -80,7 +80,7 @@ static PLAT_RAM_CODE float brk_head(float tgt, float r, float fit, int dir, int 
     return x;
 }
 
-static float break_frame(float spb)
+static PLAT_RAM_CODE float break_frame(float spb)
 {
     static uint32_t seen = ~0u, until, now, roll_t, half_t;
     static int8_t was_h = -1, pend = -1, hand = -1, seq = -1, src_was = -1, tail = -1;      /* tail: the chop that is going away */

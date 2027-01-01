@@ -11,7 +11,7 @@ static void lofi_set(int k) { for (int i = 0; i < NLO; i++) lo_p[i] = LOP[k % NL
 
 #define LO_N 256u
 static float lo_buf[LO_N][2] PLAT_POOL;
-static void lofi_run(float *l, float *r)
+static PLAT_RAM_CODE void lofi_run(float *l, float *r)
 {
     static float v[NLO], ph[3], d, dd, dip = 1.0f, dipd, dipt = 1.0f, z[2][2], h[2], hc, inc = 1.0f, q = 4096.0f, iq = 1.0f / 4096.0f, fk = 1.0f;
     static float sq, ql, to = 1.0f, sg = 1.0f, sd;          /* SQUASH: what it hears, its gain and how that moves */

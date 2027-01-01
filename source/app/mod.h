@@ -18,7 +18,7 @@ static void mod_init(void)
 
 static float mod_wob[NMB] = {0.0f, 1.0f, 1.0f};          /* BREAK: samples to read behind; the others: a factor of the pitch */
 static struct { float amp, amp_to, k, k_to, z[2][2], free; uint8_t rest; } mb[NMB] = {{.amp = 1.0f, .k = 1.0f, .rest = 1}, {.amp = 1.0f, .k = 1.0f, .rest = 1}, {.amp = 1.0f, .k = 1.0f, .rest = 1}};     /* rest: nothing to do */
-static void mod_tick(float spb)                          /* every 32 samples */
+static PLAT_RAM_CODE void mod_tick(float spb)                          /* every 32 samples */
 {
     static uint32_t n;
     if (n++ & 31u) return;
@@ -56,7 +56,7 @@ static PLAT_RAM_CODE void mod_run(int i, float *l, float *r)
         for (int n = 0; n < 2; n++) { mb[i].z[c][n] = flush(mb[i].z[c][n] + (*x[c] - mb[i].z[c][n]) * mb[i].k); *x[c] = mb[i].z[c][n]; }
     }
 }
-static float brk_env(float kick)                         /* the break's envelope, started again on every so many sixteenths */
+static PLAT_RAM_CODE float brk_env(float kick)                         /* the break's envelope, started again on every so many sixteenths */
 {
     static float a = 1.0f, d = 1.0f, g = 1.0f, kd = 1.0f, ka = 1.0f, ke;
     static int32_t seen = -1;

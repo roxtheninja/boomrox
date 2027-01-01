@@ -158,7 +158,7 @@ static void guard_step(uint32_t ticks, uint32_t n)
 
 #include "midi.h"
 /* the last fifth before the top bends instead of being cut off: with MASTER high the loud hits get rounder, and do not click */
-static inline float top(float x)
+static PLAT_RAM_CODE inline float top(float x)
 {
     const float a = fm_fabsf(x);
     if (a <= 6700000.0f) return x;
@@ -1144,7 +1144,7 @@ static void live_keys(uint32_t keys, uint32_t down, int sel)
 
 #include "songs.h"
 #include "proj.h"
-static void song_stop(void) { app_panic(); midi_bs = BU_NONE; ck_join = ck_lock = 0; ck_nudge = 1.0f; if (st.scn_next != st.scn) scene_enter(st.scn_next, 1); }
+static PLAT_RAM_CODE void song_stop(void) { app_panic(); midi_bs = BU_NONE; ck_join = ck_lock = 0; ck_nudge = 1.0f; if (st.scn_next != st.scn) scene_enter(st.scn_next, 1); }
 static void song_start(void)                 /* a clock from outside that is going: at its next bar, with it */
 {
     if (ck_on && ck_run) { ck_join = !ck_join; app_say(ck_join ? "WAITING FOR THE BAR" : "CANCELLED", ""); }

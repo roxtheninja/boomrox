@@ -25,7 +25,7 @@ enum { K_CLOUD, K_DRY, K_LAZY, K_DEEP, K_DUST, K_BOSSA, K_CLAPS, K_FAT };
 static const uint8_t DPK[NDPAT] = {0xFF, K_LAZY, K_DRY, K_FAT, K_BOSSA, K_DUST, K_CLAPS, K_DEEP};
 static const char *const DPN[NDPAT] = {"1 MAIN", "2 LAID BACK", "3 OFFBEAT", "4 STROLL", "5 WALKING", "6 TWO STEP", "7 ROLLING", "8 HALF TIME"};
 
-static int dr_roll(const dtrk_t *t, int k) { return (int)((t->r0 >> k & 1u) | (t->r1 >> k & 1u) << 1); }
+static inline __attribute__((always_inline)) int dr_roll(const dtrk_t *t, int k) { return (int)((t->r0 >> k & 1u) | (t->r1 >> k & 1u) << 1); }
 static void dr_roll_set(dtrk_t *t, int k, int r)
 {
     const uint32_t b = 1u << k;
@@ -96,7 +96,7 @@ static dvoice_t dv[NDV];
 static float dr_extra;                       /* what the two extra voices sound */
 static uint32_t dr_nz = 88172645u;           /* the build-ups' noise */
 
-static float dr_k(float tau) { return fm_expf(-1.0f / (tau * SR)); }                 /* a decay to 1/e in tau seconds */
+static PLAT_RAM_CODE float dr_k(float tau) { return fm_expf(-1.0f / (tau * SR)); }                 /* a decay to 1/e in tau seconds */
 
 static PLAT_RAM_CODE void dr_trigger(int slot, int t, int accent)     /* the voice to use, and the track whose sound it has */
 {
@@ -161,7 +161,7 @@ static PLAT_RAM_CODE float dr_voice(int slot)
 }
 
 /* one frame: the kick on its own (it ducks the pads and the bass, and stays out of the reverb), and the rest in stereo */
-static void drums_frame(float spb, float *kick, float *l, float *r)
+static PLAT_RAM_CODE void drums_frame(float spb, float *kick, float *l, float *r)
 {
     static int32_t seen = -1;
     static struct { uint8_t left, acc; int32_t gap, in; } roll[NDR];

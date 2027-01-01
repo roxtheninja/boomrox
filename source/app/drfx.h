@@ -10,8 +10,8 @@ static volatile uint8_t dr_fx;
 #define DF_A 523
 #define DF_B 709
 static int16_t df_a[DF_A] PLAT_POOL, df_b[DF_B] PLAT_POOL;
-static inline float df_soft(float x) { x = x > 3.0f ? 3.0f : x < -3.0f ? -3.0f : x; const float q = x * x; return x * (27.0f + q) / (27.0f + 9.0f * q); }
-static void dr_press(float *l, float *r)
+static PLAT_RAM_CODE inline float df_soft(float x) { x = x > 3.0f ? 3.0f : x < -3.0f ? -3.0f : x; const float q = x * x; return x * (27.0f + q) / (27.0f + 9.0f * q); }
+static PLAT_RAM_CODE void dr_press(float *l, float *r)
 {
     static uint8_t now;
     static float w, lo, lo2, fast, slow, env, g = 1.0f, zl, zr, hl, hr, da, db;

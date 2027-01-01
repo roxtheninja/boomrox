@@ -46,12 +46,12 @@ static uint16_t fx_plan[NT];
 static struct { float g8, g16, gp, sw, pha, dpha; } fxt = {.g8 = 1.0f, .g16 = 1.0f, .gp = 1.0f, .pha = 0.55f};      /* the same for every track: worked out once a sample */
 
 #define FRAC(x) ((x) - (float)(int)(x))
-static float flush(float x) { return x > -1e-15f && x < 1e-15f ? 0.0f : x; }
-static void wrap1(float *p, float d) { *p += d; if (*p >= 1.0f) *p -= 1.0f; }
+static inline __attribute__((always_inline)) float flush(float x) { return x > -1e-15f && x < 1e-15f ? 0.0f : x; }
+static inline __attribute__((always_inline)) void wrap1(float *p, float d) { *p += d; if (*p >= 1.0f) *p -= 1.0f; }
 
 static float fx_dull;                        /* 0 .. 1: how many of the tracks have lost their highs to LOWPASS, TAPE STOP or SWEEP. What the output adds of its own would be heard then */
 static uint8_t fx_idle[NT];                  /* a track with nothing on it; looked at with the ramps */
-static void fx_ramp(void)
+static PLAT_RAM_CODE void fx_ramp(void)
 {
     static uint32_t n;
     if (n++ & 31u) return;                   /* every 32 samples is enough (the coefficients below are four times those of every 8) */
@@ -129,7 +129,7 @@ static void fx_ramp(void)
 }
 
 /* once a sample, before the tracks: the gates open on the first half, PUMP ducks on every beat and comes back, SWEEP closes and opens over a bar */
-static void fx_time(float t16)
+static PLAT_RAM_CODE void fx_time(float t16)
 {
     uint32_t any = 0;
     for (int i = 0; i < NT; i++) any |= fx_plan[i];
@@ -255,7 +255,7 @@ static PLAT_RAM_CODE void fx_tape(int i, float *l, float *r)
 }
 
 /* the common case, a track with nothing on it, costs only the half-rate record that rolls and the rest read later */
-static void fx_process(int i, float *l, float *r, float spb)
+static PLAT_RAM_CODE void fx_process(int i, float *l, float *r, float spb)
 {
     fxs_t *s = &fxs[i];
     const float m = fm_fabsf(*l) + fm_fabsf(*r);

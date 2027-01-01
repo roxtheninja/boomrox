@@ -6,7 +6,7 @@ enum { DT_SYNTH, DT_BASS, NDT };
 #define DIRT_DEF 8
 static volatile uint8_t dirt[NDT] = {DIRT_DEF, DIRT_DEF};
 typedef struct { float g, dg, env, pk, k, mk, d[2][16]; uint32_t n; } hot_t;
-static inline float hot_s(float x) { x = x > 3.0f ? 3.0f : x < -3.0f ? -3.0f : x; const float q = x * x; return x * (27.0f + q) / (27.0f + 9.0f * q); }
+static PLAT_RAM_CODE inline float hot_s(float x) { x = x > 3.0f ? 3.0f : x < -3.0f ? -3.0f : x; const float q = x * x; return x * (27.0f + q) / (27.0f + 9.0f * q); }
 static float dirt_mul(float drive, int of)       /* a drive of the sound's own, under the knob: 50 as it is, 0 none of it */
 {
     const float v = 0.6f * fm_exp2f(fm_log2f(drive * 1.6667f) * (float)dirt[of] * 0.02f);
