@@ -1,6 +1,6 @@
 # Installing BOOMROX
 
-BOOMROX 0.3 has been tried in the simulator, which runs the same code, and not yet on a real FM-1. You install it at your own risk, without warranty.
+BOOMROX 1.0.0 has been tried on a real FM-1. You install it at your own risk, without warranty.
 
 You need the FM-1, a USB data cable, and Chrome or Edge on a computer. What the FM-1 holds now may be lost: back it up first with its own tool.
 
