@@ -8,5 +8,6 @@
   "cheat": "https://roxtheninja.github.io/boomrox/BOOMROX-manual.pdf",
   "image": "source/docs/img/boomrox.png",
   "color": "#FF9A3C",
-  "sounds": "licensed: electric piano tones from Greg Sullivan E-Pianos, CC BY 3.0. All the rest CC0 (Virtuosity Drums and VCSL by Versilian Studios, Meatbass by Karoryfer Samples, recordings from Freesound) or made for it. Full list in the CREDITS file with the samples"
+  "sounds": "licensed: electric piano tones from Greg Sullivan E-Pianos, CC BY 3.0. All the rest CC0 (Virtuosity Drums and VCSL by Versilian Studios, Meatbass by Karoryfer Samples, recordings from Freesound) or made for it. Full list in the CREDITS file with the samples",
+  "verify": "hub-c7bf4b26"
 }
