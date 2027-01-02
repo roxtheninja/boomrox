@@ -1,7 +1,7 @@
 # BOOMROX
 
 A groovebox for playing boombap and lofi live on the M-VAVE FM-1. Violet, orange and cream; the lettering is Fredoka and Bangers (OFL 1.1).
-Version 0.4.3 has been tried on a real FM-1. CPU PEAK and DROPOUTS are on GLO, twice.
+Version 1.0.0 is 0.4.3, which has been tried on a real FM-1, with its final number. CPU PEAK and DROPOUTS are on GLO, twice.
 
 It is ROXTECH 1.6.1 with the same architecture and handling: what was SYNTH is **PADS**, LOOPS are melodic loops to chop, and every sound is new.
 
