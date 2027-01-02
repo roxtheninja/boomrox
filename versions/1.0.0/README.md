@@ -3,7 +3,7 @@
 The first full release: a live groovebox for boombap and lofi, for the M-VAVE FM-1.
 
 - The same firmware as 0.4.3, with its final number: nothing in the sound, the songs or the keys has changed, and projects saved with 0.4.3 open as they were.
-- 0.4.3 has been tried on a real FM-1: installed from the official V15 and from MemCard, and left again for them.
+- Tried on a real FM-1. 0.4.3, the same code, was installed from the official V15 and from MemCard, and left again for them.
 - It does not read the projects or samples of other firmwares: back up what you have first.
 
 Install it from https://roxtheninja.github.io/boomrox/install/ with Chrome or Edge.
