@@ -8,6 +8,6 @@ A live groovebox for boombap and lofi, for the M-VAVE FM-1: pads like clouds and
 - [Play it in the browser](https://roxtheninja.github.io/boomrox/emu/). It runs the same code.
 - [The manual](source/docs/BOOMROX-manual.pdf) (PDF).
 
-Version 0.4.2 has been played on a real FM-1: GUARD stayed at 0, with one dropout that was not heard. 0.4.3 corrects the keys of FX, and has been tried in the simulator, **not yet on a real FM-1**. (0.4.0 asks too much of the processor: do not use it there.) You install it at your own risk. Each version is in `versions/`; the code, and how to build it, in [`source/`](source/README.md).
+Version 0.4.3 has been tried on a real FM-1: installed from the official V15 and from MemCard, and left again for them. (0.4.0 asks too much of the processor: do not use it there.) You install it at your own risk. It does not read the projects or samples of other firmwares, so back up what you have first. Each version is in `versions/`; the code, and how to build it, in [`source/`](source/README.md).
 
 GPL-3.0. What it is built from is at the end of [`source/README.md`](source/README.md), and the origin of every sound in [`source/samples/CREDITS.md`](source/samples/CREDITS.md). Not affiliated with M-VAVE.

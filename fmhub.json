@@ -1,0 +1,12 @@
+{
+  "what": "A live groovebox for boombap and lofi. Cloudy pads, a double bass, eight drum kits of rims and shakers, and eight loops of piano, guitar, keys, vibes, sax and flute to chop on the keys. Twelve songs to start from, sixteen effects, and a whole mix that can sound like an old tape.",
+  "author": "roxtheninja",
+  "kinds": [
+    "groove"
+  ],
+  "play": "https://roxtheninja.github.io/boomrox/emu/",
+  "cheat": "https://roxtheninja.github.io/boomrox/BOOMROX-manual.pdf",
+  "image": "source/docs/img/boomrox.png",
+  "color": "#FF9A3C",
+  "sounds": "licensed: electric piano tones from Greg Sullivan E-Pianos, CC BY 3.0. All the rest CC0 (Virtuosity Drums and VCSL by Versilian Studios, Meatbass by Karoryfer Samples, recordings from Freesound) or made for it. Full list in the CREDITS file with the samples"
+}

@@ -1,5 +1,7 @@
 # BOOMROX 0.4.3
 
+Tried on a real FM-1: installed from the official V15 and from MemCard, and left again for them.
+
 FX:
 
 - Corrected: with FX opened from an engine and an effect on several tracks, a tap on its key took it off that engine only (TAPE STOP on all the tracks, from BASS: only BASS was freed). Now a tap on a lit effect puts it out on every track it had, for all sixteen.

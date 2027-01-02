@@ -142,4 +142,4 @@ jobs:
             gh release upload "$GITHUB_REF_NAME" "out/$f" out/SHA256SUMS.txt source/docs/BOOMROX-manual.pdf --repo "$GITHUB_REPOSITORY" --clobber
             exit 0
           fi
-          gh release create "$GITHUB_REF_NAME" "out/$f" out/SHA256SUMS.txt source/docs/BOOMROX-manual.pdf --repo "$GITHUB_REPOSITORY" --verify-tag --title "BOOMROX $v" --notes-file "versions/$v/README.md" --prerelease
+          gh release create "$GITHUB_REF_NAME" "out/$f" out/SHA256SUMS.txt source/docs/BOOMROX-manual.pdf --repo "$GITHUB_REPOSITORY" --verify-tag --title "BOOMROX $v" --notes-file "versions/$v/README.md"
